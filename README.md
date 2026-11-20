@@ -1,13 +1,10 @@
 # UK Relocation Planner
----
 A full stack application used by companies to estimate the cost and timelines needed to relocate employees to other countries
 
 ## Functionality
----
 Tells a company how much an international assignment for its employee will cost each year, how long and how much the immigration process entails. The case is a Swiss employee sent from Switzerland to work in London for two years (which is two full UK tax years, 2026/27 and 2027/28). 
 
 ### Cost Estimate
----
 The user enters their home, host country details, together with their salary, bonus(es) and assignment benefits. The application then outputs what that assignment is going to cost the company per year, and in total.
 
 It utilises the following process:
@@ -19,7 +16,6 @@ It utilises the following process:
 The output is a table divided into 4 sections, for each year, in the order listed above. It shows the total employer cost per year and over the entire assignment, as a figure and as a multiple of home pay, with the assumptions listed and the working shown. The tool also states which country’s social security applies during the assignment and explains the rule.
 
 ### Immigration
----
 On this tab the move's itenerary details are outlined as follows:
 1. The work permit the employee needs
 2. Whether a business visit before the assignment needs a visa
@@ -32,7 +28,6 @@ Across both tabs:
 3. The exchange rate (£1 = CHF 1.10) is an input, not a constant.
 
 ## Requirements
----
 1. Python 3.14.6
 2. Django
 3. SQLite
