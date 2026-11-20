@@ -1,0 +1,19 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Secrets and local state
+.env
+db.sqlite3
+
+# Front end
+node_modules/
+.next/
+.env.local
+.env*.local
+
+# editor and OS files
+.vscode/
+.idea/
+.DS_Store
