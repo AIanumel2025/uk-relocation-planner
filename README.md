@@ -37,3 +37,6 @@ Across both tabs:
 5. React and TypeScript (installed by npm install in frontend/)
 6. pip and venv
 7. A web browser
+
+## Use of AI
+Utilised Claude for a detailed research into the UK tax and immigration rules. Aside this, all code used in this repo is my own
