@@ -2,6 +2,7 @@ from decimal import Decimal
 from django.test import TestCase
 from .uk_tax import uk_income_tax # importing the income tax function
 from .gross_up import gross_up # importing the gross up function
+from .benefits import currency_convert_gbp
 
 class UKIncomeTaxTests(TestCase):
     def test_basic_rate(self):
@@ -28,4 +29,24 @@ class UKIncomeTaxTests(TestCase):
     def test_gross_up(self):
         tax, rounds = gross_up(Decimal("20000"))
         self.assertAlmostEqual(tax, Decimal("1857.50"), places = 2)
-        
+
+class CurrencyConvertTests(TestCase):
+    def test_to_gbp(self):
+        self.assertAlmostEqual(
+            currency_convert_gbp(Decimal("5000"), "CHF", Decimal("1.10")),
+            Decimal("4545.45"),
+            places = 2,
+            )
+    def test_maintain_gbp(self):
+        self.assertEqual(
+            currency_convert_gbp(Decimal("8000"), "GBP", Decimal("1.10")),
+            Decimal("8000"),
+            )
+    def test_check_currency(self):
+        with self.assertRaises(ValueError):
+            self.assertEqual(
+            currency_convert_gbp(Decimal("8000"), "EUR", Decimal("1.10")),
+            "EUR not supported",
+            )
+
+                                    
