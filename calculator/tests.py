@@ -1,6 +1,7 @@
 from decimal import Decimal
 from django.test import TestCase
 from .uk_tax import uk_income_tax # importing the income tax function
+from .gross_up import gross_up # importing the gross up function
 
 class UKIncomeTaxTests(TestCase):
     def test_basic_rate(self):
@@ -23,4 +24,8 @@ class UKIncomeTaxTests(TestCase):
 
     def test_invalid(self):
         self.assertEqual(uk_income_tax(Decimal("-200000")), Decimal("0"))
+
+    def test_gross_up(self):
+        tax, rounds = gross_up(Decimal("20000"))
+        self.assertAlmostEqual(tax, Decimal("1857.50"), places = 2)
         
