@@ -2,6 +2,16 @@
 and returns the total UK income tax on it
 """
 from decimal import Decimal
+from .uk_rates import (
+    personal_allowance,
+    taper_start,
+    taper_rate,
+    basic_limit,
+    higher_limit,
+    basic_rate_percentage,
+    higher_rate_percentage,
+    additional_rate_percentage
+)    
 
 
 def allowance(income):
