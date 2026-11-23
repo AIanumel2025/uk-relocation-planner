@@ -60,4 +60,8 @@ python3 manage.py runserver
 Utilise python3 `manage.py test` to run tests on the uk income tax function. Also, run from the repo root with the virtual environment active.
 
 ## Use of AI
-Utilised Claude for a detailed research into the UK tax and immigration rules. Aside this, all code used in this repo is my own
+AI was used to aid in the following:
+1. Detailed research into the UK tax and immigration rules
+2. To explain concepts such as tax equalisation, gross-up, tax-on-tax and the UK tax rates, and how to apply them correctly
+3. To derive information from official sources, such as HMRC, ESTV, Zurich tax office, BSV, gov.uk
+4. Researched the Swiss tax tables, social security rules and immigration requirements.
