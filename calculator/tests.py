@@ -3,6 +3,33 @@ from django.test import TestCase
 from .uk_tax import uk_income_tax # importing the income tax function
 from .gross_up import gross_up # importing the gross up function
 from .benefits import currency_convert_gbp, benefits_for_year, benefits # currency and benefits functions
+from .swiss_tax import (
+    social_security,
+    prof_expenses,
+    zurich_simple_tax,
+    zurich_tax,
+    federal_tax,
+    hypothetical_tax,
+    )
+from .swiss_rates import (
+    AHV_IV_EO_source,
+    AHV_IV_EO,
+    ALV_rate,
+    ALV_cap,
+    estv_figures_2026,
+    prof_expense_zurc,
+    insurance_deductions,
+    estv_multipliers,
+    prof_expenses_federal,
+    prof_expenses_zurich,
+    insurance_deduction_federal,
+    insurance_deduction_zurich,
+    zurich_tax_rates,
+    federal_tariff,
+    cantonal_multiplier,
+    municipal_multiplier,
+    )
+
 
 class UKIncomeTaxTests(TestCase):
     def test_basic_rate(self):
@@ -60,4 +87,175 @@ class CurrencyConvertTests(TestCase):
         self.assertAlmostEqual(total_benefits_taxable, Decimal("36000"), places = 2)
         self.assertAlmostEqual(exempt, Decimal("0"), places = 2)
 
-                                    
+
+class SwissTaxTests(TestCase):
+    def test_social_security(self):
+        self.assertAlmostEqual(
+            social_security(Decimal("148200")), # at the cap itself
+            Decimal("9484.80"),
+            places=2,
+            )
+        self.assertAlmostEqual(
+            social_security(Decimal("170000")),
+            Decimal("10640.20"),
+            places=2,
+            )
+        self.assertAlmostEqual(
+            social_security(Decimal("100000")),
+            Decimal("6400"),
+            places=2,
+            )
+
+    def test_prof_expenses(self):
+        with self.assertRaises(ValueError):
+            self.assertEqual(
+                prof_expenses(Decimal("170000"), social_security(Decimal("170000")), prof_expenses_federal),
+                Decimal("4000"),
+            )
+
+            self.assertEqual(
+                prof_expenses(Decimal("170000"), social_security(Decimal("170000")), prof_expenses_zurich),
+                Decimal("4000"),
+
+                )
+
+            self.assertEqual(
+                prof_expenses(Decimal("100000"), social_security(Decimal("100000")), prof_expenses_federal),
+                Decimal("2808"),
+            )
+
+            self.assertEqual(
+                prof_expenses(Decimal("-100000"), social_security(Decimal("-100000")), prof_expenses_federal),
+                "Gross income cannot be negative",
+            )
+
+    def test_zurich_simple_tax(self):
+        with self.assertRaises(ValueError):
+            self.assertEqual(
+                zurich_simple_tax(Decimal("0")),
+                Decimal("0"),
+            )
+
+            self.assertEqual(
+                zurich_simple_tax(Decimal("7000")),
+                Decimal("0"),
+            )
+
+            self.assertEqual(
+                zurich_simple_tax(Decimal("150000")),
+                Decimal("11125.00"),
+            )
+
+            self.assertEqual(
+                zurich_simple_tax(Decimal("170000")),
+                Decimal("13325.00"),
+            )
+            self.assertEqual(
+                zurich_simple_tax(Decimal("-150000")),
+                "taxable amount cannot be negative",
+            )
+
+    def test_zurich_tax(self):
+        self.assertEqual(
+                zurich_tax(Decimal("0")),
+                (Decimal("0.0"), Decimal("0.0"), Decimal("0.0"), Decimal("0.0")),
+            )
+        self.assertEqual(
+                zurich_tax(Decimal("150000")),
+                (Decimal("23807.50"), Decimal("11125.00"), Decimal("10568.7500"), Decimal("13238.7500")),
+            )
+        self.assertEqual(
+                zurich_tax(Decimal("170000")),
+                (Decimal("28515.50"), Decimal("13325.00"), Decimal("12658.75"), Decimal("15856.75")),
+            )
+
+    def test_federal_tax(self):
+        self.assertAlmostEqual(
+                federal_tax(Decimal("0")),
+                Decimal("0"),
+                places = 2,
+            )
+        self.assertAlmostEqual(
+                federal_tax(Decimal("150000")),
+                Decimal("7075.55"),
+                places = 2,
+            )
+        self.assertAlmostEqual(
+                federal_tax(Decimal("152000")),
+                Decimal("7295.55"),
+                places = 2,
+            )
+        self.assertAlmostEqual(
+                federal_tax(Decimal("50000")),
+                Decimal("400.80"),
+                places = 2,
+            )
+        self.assertAlmostEqual(
+                federal_tax(Decimal("33200")),
+                Decimal("138.60"),
+                places = 2,
+            )
+
+    def test_hypothetical_tax(self):
+        hypo = hypothetical_tax(Decimal("150000"), Decimal("20000"))
+        self.assertAlmostEqual(
+                hypo["gross_pay"],
+                Decimal("170000"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                hypo["social_security"],
+                Decimal("10640.20"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                hypo["prof_federal"],
+                Decimal("4000"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                hypo["prof_zurich"],
+                Decimal("4000"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                hypo["zurich_total"],
+                Decimal("24386.54"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                hypo["federal_total"],
+                Decimal("7460.55"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                hypo["zurich_taxable"],
+                Decimal("152459.80"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                hypo["federal_taxable"],
+                Decimal("153559.80"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                hypo["simple"],
+                Decimal("11395.58"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                hypo["cantonal"],
+                Decimal("10825.80"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                hypo["municipal"],
+                Decimal("13560.74"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                hypo["total"],
+                Decimal("42487.29"),
+                places = 2,
+                )
+
