@@ -29,6 +29,17 @@ from .swiss_rates import (
     cantonal_multiplier,
     municipal_multiplier,
     )
+from .uk_rates import (
+    personal_allowance,
+    taper_start,
+    taper_rate,
+    basic_limit,
+    higher_limit,
+    basic_rate_percentage,
+    higher_rate_percentage,
+    additional_rate_percentage
+)
+from .cost_tab import per_year, totals
 
 
 class UKIncomeTaxTests(TestCase):
@@ -258,4 +269,163 @@ class SwissTaxTests(TestCase):
                 Decimal("42487.29"),
                 places = 2,
                 )
-
+class CostTabTests(TestCase):
+    def test_per_year(self):
+        cost_per_year = per_year(Decimal("150000"), Decimal("20000"), Decimal("1.10"), benefits, 1)
+        self.assertAlmostEqual(
+                cost_per_year["home_pay"],
+                Decimal("154545.45"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["benefits"],
+                Decimal("50545.45"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["exempt"],
+                Decimal("8000"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["taxable_income"],
+                Decimal("158466.10"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["net_home_pay"],
+                Decimal("115920.65"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["taxable_benefits"],
+                Decimal("42545.45"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["hypothetical_deductions"],
+                Decimal("38624.81"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["uk_tax"],
+                Decimal("104568.62"),
+                places = 2,
+                )
+    def test_per_year2(self):
+        cost_per_year = per_year(Decimal("150000"), Decimal("20000"), Decimal("1.10"), benefits, 2)
+        self.assertAlmostEqual(
+                cost_per_year["home_pay"],
+                Decimal("154545.45"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["benefits"],
+                Decimal("36000"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["exempt"],
+                Decimal("0"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["taxable_income"],
+                Decimal("151920.65"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["net_home_pay"],
+                Decimal("115920.65"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["taxable_benefits"],
+                Decimal("36000"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["hypothetical_deductions"],
+                Decimal("38624.81"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["uk_tax"],
+                Decimal("99213.25"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["gross_rounds"],
+                Decimal("21"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["total_employer_cost"],
+                Decimal("251133.90"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                cost_per_year["multiple_home_pay"],
+                Decimal("1.62"),
+                places = 2,
+                )
+    def test_totals(self):
+        result = totals([
+            per_year(Decimal("150000"), Decimal("20000"), Decimal("1.10"), benefits, 1),
+            per_year(Decimal("150000"), Decimal("20000"), Decimal("1.10"), benefits, 2),
+            ])
+        self.assertAlmostEqual(
+                result["home_pay"],
+                Decimal("309090.91"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                result["benefits"],
+                Decimal("86545.45"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                result["exempt"],
+                Decimal("8000"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                result["taxable_income"],
+                Decimal("310386.75"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                result["net_home_pay"],
+                Decimal("231841.30"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                result["taxable_benefits"],
+                Decimal("78545.45"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                result["hypothetical_deductions"],
+                Decimal("77249.61"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                result["uk_tax"],
+                Decimal("203781.88"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                result["employer_charges"],
+                Decimal("0"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                result["total_employer_cost"],
+                Decimal("522168.63"),
+                places = 2,
+                )
+        self.assertAlmostEqual(
+                result["multiple_home_pay"],
+                Decimal("1.69"),
+                places = 2,
+                )

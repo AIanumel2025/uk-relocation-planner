@@ -25,7 +25,7 @@ def social_security(gross):
         tax_cont = gross * AHV_IV_EO["value"] + gross * ALV_rate["value"]
     elif gross > ALV_cap["value"]:
         tax_cont = gross * AHV_IV_EO["value"] + ALV_cap["value"] * ALV_rate["value"]
-    elif gross < 0:
+    elif gross < Decimal("0"):
         raise ValueError("Gross income cannot be negative")
     return tax_cont
 
@@ -33,9 +33,9 @@ def social_security(gross):
 """Applies to both authorities, zurich and federal"""
 
 def prof_expenses(gross, sos_amount, record):
-    if gross < 0:
+    if gross < Decimal("0"):
         raise ValueError("Gross income cannot be negative")
-    if sos_amount < 0 or sos_amount > gross:
+    if sos_amount < Decimal("0") or sos_amount > gross:
         raise ValueError("Social security invalid: cannot exeed gross income")
     net = gross - sos_amount
     net_expenses = net * record["value"]

@@ -62,7 +62,9 @@ Utilise python3 `manage.py test` to run tests on the uk income tax function. Als
 ## Use of AI
 AI was used to aid in the following:
 1. Detailed research into the UK tax and immigration rules
-2. To explain concepts such as tax equalisation, gross-up, tax-on-tax and the UK tax rates, and how to apply them correctly
+2. To understand concepts such as tax equalisation, gross-up, tax-on-tax and the UK tax rates, and how to apply them correctly
 3. To derive information from official sources, such as HMRC, ESTV, Zurich tax office, BSV, gov.uk
 4. Research on Hypothetical tax deductions, Swiss social security rates and contributions (AHV/IV/EO and ALV), Zurich and Swiss Federal Tax
-4. Researched all elements of Swiss tax, including Swiss tax tables, social security rules and deductions and immigration requirements, related to the case.
+4. Researched all elements of Swiss tax, including Swiss tax tables, social security rules and deductions, as related to the case.
+5. Research on the UK Senior/Specialist Worker route, including the visa fee, healthcare surcharge, sponsor licence, certificate of sponsorship and immigration skills charge (source: gov.uk page)
+6. Research on passport and entry rules for a Swiss national. That includes business-visit ETA and eligibility conditions.
