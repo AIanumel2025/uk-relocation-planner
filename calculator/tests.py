@@ -40,6 +40,9 @@ from .uk_rates import (
     additional_rate_percentage
 )
 from .cost_tab import per_year, totals, build_cost_table
+from django.http import HttpResponse, JsonResponse
+from django.views.decorators.http import require_GET
+from django.core.serializers.json import DjangoJSONEncoder
 
 
 class UKIncomeTaxTests(TestCase):
@@ -456,3 +459,114 @@ class CostTableTest(TestCase):
             len(table["yearly_results"]), # testing if yearly_results has 2 entries
             2,
         )
+class CostTableViewTests(TestCase):
+    def test_full(self):
+        diction = {
+            "base_salary": Decimal("150000"),
+            "bonus": Decimal("20000"),
+            "rate": Decimal("1.10"),
+            "years": 2,
+            }
+        response = self.client.get("/api/cost-table/", diction)
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+
+        self.assertAlmostEqual(
+            Decimal(body["total"]["uk_tax"]),
+            Decimal("203781.88"),
+            places = 2
+        )
+        
+        self.assertAlmostEqual(
+            Decimal(body["total"]["total_employer_cost"]),
+            Decimal("522168.63"),
+            places = 2
+        )
+        self.assertAlmostEqual(
+            Decimal(body["total"]["hypothetical_deductions"]),
+            Decimal("77249.61"),
+            places = 2
+        )
+
+    def test_year_higher(self):
+        diction = {
+            "base_salary": Decimal("150000"),
+            "bonus": Decimal("20000"),
+            "rate": Decimal("1.10"),
+            "years": 3,
+            }
+        response = self.client.get("/api/cost-table/", diction)
+        self.assertEqual(response.status_code, 400)
+        body = response.json()["error"]
+        
+        self.assertIn(
+            "cannot be more than 2",
+            body,
+        )
+
+    def test_not_whole(self):
+        diction = {
+            "base_salary": Decimal("150000"),
+            "bonus": Decimal("20000"),
+            "rate": Decimal("1.10"),
+            "years": 2.5, # changed
+            }
+        response = self.client.get("/api/cost-table/", diction)
+        self.assertEqual(response.status_code, 400)
+        body = response.json()["error"]
+        
+        self.assertIn(
+            "whole number",
+            body,
+        )
+    def test_missing(self):
+        diction = { # bonus is removed this time
+            "base_salary": Decimal("150000"),
+            "rate": Decimal("1.10"),
+            "years": 2,
+            }
+        response = self.client.get("/api/cost-table/", diction)
+        self.assertEqual(response.status_code, 400)
+        body = response.json()["error"]
+        
+        self.assertIn(
+            "bonus is required",
+            body,
+        )
+
+    def test_bonus_not_number(self):
+        diction = {
+            "base_salary": Decimal("150000"),
+            "bonus": "anumel",
+            "rate": Decimal("1.10"),
+            "years": 2,
+            }
+        response = self.client.get("/api/cost-table/", diction)
+        self.assertEqual(response.status_code, 400)
+        body = response.json()["error"]
+        
+        self.assertIn(
+            "must be a number",
+            body,
+        )
+
+    def test_missing(self):
+        diction = {}
+        response = self.client.get("/api/cost-table/", diction)
+        self.assertEqual(response.status_code, 400)
+        body = response.json()["error"]
+        
+        self.assertIn(
+            "base_salary is required",
+            body,
+        )
+
+    def test_status(self):
+        diction = {
+            "base_salary": Decimal("150000"),
+            "bonus": Decimal("20000"),
+            "rate": Decimal("1.10"),
+            "years": 2,
+            }
+        response = self.client.post("/api/cost-table/", diction) # sending a post
+        self.assertEqual(response.status_code, 405)
