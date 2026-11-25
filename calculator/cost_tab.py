@@ -38,6 +38,7 @@ from .swiss_tax import (
     federal_tax,
     hypothetical_tax,
     )
+from .assumptions import assumptions
 
 # we define a per year function, because the benefits differ between years
 # some benefits are one-off, applying just for a year, while others span for 2
@@ -109,6 +110,51 @@ def totals(yearly_results): # yearly_results is a list of per-year dictionaries 
         total["multiple_home_pay"] = multiple
     return total
                 
+# we can now define a function which builds the entire cost table
+
+def c_to_decimal(value, name): # function takes a value and the name of the field and returns a decimal
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, TypeError):
+        raise ValueError(f"{name} must be a number")
+    if not number.is_finite():
+        raise ValueError(f"{name} must be a number")
+    return number
+
+def build_cost_table(base_salary, bonus, rate, benefits, years):
+    base_salary = c_to_decimal(base_salary, "base_salary")
+    bonus = c_to_decimal(bonus, "bonus")
+    rate = c_to_decimal(rate, "rate")
+
+    if base_salary < Decimal("0"):
+        raise ValueError("base salary cannot be negative")
+    if bonus < Decimal("0"):
+        raise ValueError("bonus cannot be negative")
+    if rate <= Decimal("0"):
+        raise ValueError("rate must be above 0")
+
+    
+    if isinstance(years, bool) or not isinstance(years, int):
+        raise ValueError(f"Invalid years: {years} must be a whole number")
+    if years < 1:
+        raise ValueError(f"Invalid years: {years} must be at least 1")
+    if years > 2:
+        raise ValueError(f"Invalid years: {years} cannot be more than 2")
+
+    yearly_results = []
+    for year in range(1, years + 1):
+        yearly_results.append(per_year(base_salary, bonus, rate, benefits, year))
+
+    summary = totals(yearly_results)
+
+    return {
+        "yearly_results": yearly_results,
+        "total": summary,
+        "assumptions": assumptions
+        }
         
+        
+            
+
     
     
