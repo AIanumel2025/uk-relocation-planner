@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from .benefits import currency_convert_gbp, benefits_for_year, benefits
 from .gross_up import gross_up
 from .uk_tax import uk_income_tax
