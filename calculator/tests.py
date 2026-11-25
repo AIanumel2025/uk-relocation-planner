@@ -39,7 +39,7 @@ from .uk_rates import (
     higher_rate_percentage,
     additional_rate_percentage
 )
-from .cost_tab import per_year, totals
+from .cost_tab import per_year, totals, build_cost_table
 
 
 class UKIncomeTaxTests(TestCase):
@@ -429,3 +429,30 @@ class CostTabTests(TestCase):
                 Decimal("1.69"),
                 places = 2,
                 )
+class CostTableTest(TestCase):
+    def test_cost_table(self):
+        table = build_cost_table(Decimal("150000"), Decimal("20000"), Decimal("1.10"), benefits, 2)
+        self.assertAlmostEqual(
+            table["total"]["total_employer_cost"],
+            Decimal("522168.63"),
+            places = 2
+            )
+        self.assertAlmostEqual(
+            table["total"]["uk_tax"],
+            Decimal("203781.88"),
+            places = 2
+        )
+        self.assertAlmostEqual(
+            table["total"]["multiple_home_pay"],
+            Decimal("1.69"),
+            places = 2
+        )
+        self.assertAlmostEqual(
+            table["total"]["hypothetical_deductions"],
+            Decimal("77249.61"),
+            places = 2
+        )
+        self.assertEqual(
+            len(table["yearly_results"]), # testing if yearly_results has 2 entries
+            2,
+        )
