@@ -1,6 +1,7 @@
 from django.shortcuts import render
 from .cost_tab import build_cost_table
 from .benefits import benefits
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.http import require_GET
@@ -14,6 +15,25 @@ and will then return a JSON
 
 def error_response(message, status = 400):
     return JsonResponse({"error": message}, status = status)
+
+def rounder(value, key = None): # to help us round all the figures
+    if isinstance(value, dict):
+        rounded = {}
+        for k, v in value.items():
+            rounded[k] = rounder(v, k)
+        return rounded
+    if isinstance(value, list):
+        empty = []
+        for item in value:
+            empty.append(rounder(item, key))
+        return empty
+    if isinstance(value, Decimal):
+        if key == "multiple_home_pay":
+            dp = Decimal("0.0001")
+        else:
+            dp = Decimal("0.01")
+        return value.quantize(dp, rounding = ROUND_HALF_UP)
+    return value
 
 @require_GET
 def cost_table(request):
@@ -46,8 +66,10 @@ def cost_table(request):
             )
     except ValueError as exc:
         return error_response(str(exc)) # if the function raises a valueerror, str(exc) passes that error message to the 400 JSON payload
+
+    rounded_result = rounder(func_result)
     
-    return JsonResponse(func_result, status=200, encoder=DjangoJSONEncoder)
+    return JsonResponse(rounded_result, status=200, encoder=DjangoJSONEncoder)
 
           
-        
+
