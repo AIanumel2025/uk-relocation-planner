@@ -118,3 +118,35 @@ class ImmigrationCostsTests(TestCase):
     def test_invalid_sponsor_size(self):
         with self.assertRaises(ValueError):
             immigration_costs(24, "other",True)
+
+class ImmigrationViewTests(TestCase):
+    def test_full(self):
+        diction = {
+            "months": 24,
+            "sponsor_size": "small",
+            "licence_needed": "false",
+            }
+        response_imm = self.client.get("/api/immigration-table/", diction)
+        self.assertEqual(response_imm.status_code, 200)
+        body = response_imm.json()
+
+        self.assertEqual(
+            Decimal(body["totals"]["employee"]),
+            Decimal("2889"),
+        )
+        self.assertEqual(
+            Decimal(body["totals"]["employer"]),
+            Decimal("1485"),
+        )
+        self.assertEqual(
+            Decimal(body["totals"]["total"]),
+            Decimal("4374"),
+        )
+        self.assertEqual( # check the line count
+            len(body["lines"]),
+            4,
+        )
+        
+        
+        
+    
