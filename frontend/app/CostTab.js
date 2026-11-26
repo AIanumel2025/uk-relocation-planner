@@ -40,6 +40,13 @@ const sections = [
   },
 ];
 
+function formatMoney(value) {
+  if (value === undefined) {
+    return "";
+  }
+  return Number(value).toLocaleString("en-GB", {minimumFractionDigits: 2});
+}
+
 export default function CostTab() {
     const [baseSalary, setBaseSalary] = useState("150000");
     const [bonus, setBonus] = useState("20000");
@@ -121,9 +128,9 @@ export default function CostTab() {
           {section.rows.map((row) => (
             <tr key={row.key}>
                <td>{row.label}</td>
-               <td>{result.yearly_results[0][row.key]}</td>
-               <td>{result.yearly_results[1]?.[row.key]}</td>
-               <td>{result.total[row.key]}</td>
+               <td>{row.key === "multiple_home_pay" ? result.yearly_results[0][row.key] : formatMoney(result.yearly_results[0][row.key])}</td>
+               <td>{row.key === "multiple_home_pay" ? result.yearly_results[1]?.[row.key] : formatMoney(result.yearly_results[1]?.[row.key])}</td>
+               <td>{row.key === "multiple_home_pay" ? result.total[row.key] : formatMoney(result.total[row.key])}</td>
             </tr>
           ))}
           </Fragment>
