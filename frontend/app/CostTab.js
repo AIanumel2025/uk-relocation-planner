@@ -5,7 +5,7 @@ const sections = [
   {
     title: "Home pay",
     rows: [
-      { label: "Home pay", key: "home_pay" },
+      { label: "Gross home pay", key: "home_pay" },
       { label: "Net home pay", key: "net_home_pay" },
     ],
   },
@@ -21,7 +21,7 @@ const sections = [
     title: "UK tax",
     rows: [
       {label: "Taxable income", key: "taxable_income"},
-      {label: "UK tax", key: "uk_tax"},
+      {label: "UK income tax", key: "uk_tax"},
       {label: "Employer charges", key: "employer_charges"},
     ],
   },
@@ -74,7 +74,7 @@ export default function CostTab() {
         }
       }  
       return (
-        <main>
+        <div>
           <div>
             <label>Base salary (CHF)</label>
             <input value={baseSalary} onChange={(event) => setBaseSalary(event.target.value)}/>
@@ -88,11 +88,16 @@ export default function CostTab() {
           <div>
             <label>Rate</label>
             <input value={rate} onChange={(event) => setRate(event.target.value)}/>
+            <small style={{ display: "block" }}>CHF for 1 GBP</small>
           </div>
           
            <div>
             <label>Years</label>
-            <input value={years} onChange={(event) => setYears(event.target.value)}/>
+            <select value={years} onChange={(event) => setYears(event.target.value)}>
+                <option value="1">1</option>
+                <option value="2">2</option>
+            </select>
+            <small style={{ display: "block" }}>Counting UK tax years</small>
           </div>
     
           <button onClick={calculate}>Calculate</button>
@@ -117,7 +122,7 @@ export default function CostTab() {
             <tr key={row.key}>
                <td>{row.label}</td>
                <td>{result.yearly_results[0][row.key]}</td>
-               <td>{result.yearly_results[1][row.key]}</td>
+               <td>{result.yearly_results[1]?.[row.key]}</td>
                <td>{result.total[row.key]}</td>
             </tr>
           ))}
@@ -142,6 +147,6 @@ export default function CostTab() {
         </ul>
       </section>
     )}
-        </main>
+        </div>
       );
     }
