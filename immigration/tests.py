@@ -147,6 +147,15 @@ class ImmigrationViewTests(TestCase):
             4,
         )
         
-        
+    def test_error_months_not_number(self):
+        response_imm = self.client.get("/api/immigration-table/",
+                                           {"months": "abc"},
+                                           )
+        self.assertEqual(response_imm.status_code, 400)
+        self.assertIn("whole number", response_imm.json()["error"])
+
+    def test_post_not_allowed(self):
+        response = self.client.post("/api/immigration-table/")
+        self.assertEqual(response.status_code, 405)
         
     
