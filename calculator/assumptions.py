@@ -26,7 +26,7 @@ assumptions = [
         },
         {
             "value": "The exchange rate is fixed at £1 = CHF 1.10 for both years",
-            "source": "assignment brief.",
+            "source": "assignment brief",
         },
         {
             "value": "Swiss deductions use the 'with pillar 2/3a' insurance level and the standard professional-expenses rule. Pillar 3a and Swiss employer contributions are excluded.",
