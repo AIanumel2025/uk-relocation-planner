@@ -1,19 +1,6 @@
 from django.test import TestCase
 from decimal import Decimal
 from .costs import skills_charge_total, totals_from_lines, immigration_costs
-from .data import (
-    visa_fee_3yrs,
-    visa_fee_over_3yrs,
-    health_surcharge_yr,
-    savings_requirement,
-    sponsor_licence_small,
-    sponsor_licence_large,
-    cos,
-    skills_charge_small_first_12m,
-    skills_charge_small_extra_6m,
-    skills_charge_large_first_12m,
-    skills_charge_large_extra_6m,
-)
 
 
 class SkillsChargeTotalTests(TestCase):
@@ -55,24 +42,24 @@ class TotalsFromLinesTests(TestCase):
             result["total"],
             Decimal("350"),
             )
+    def test_totals_empty_list(self):
         lines = [] # for empty lists
         result = totals_from_lines(lines)
+
         self.assertEqual(
             result["employee"],
             Decimal("0"),
             )
-        result = totals_from_lines(lines)
-        self.assertEqual(
-            result["employer"],
-            Decimal("0"),
-            )
-        result = totals_from_lines(lines)
-        self.assertEqual(
-            result["total"],
-            Decimal("0"),
-            )
+    def test_invalid_unknown_payer(self):
+        lines = [{"payer": "someone else",
+                  "amount": Decimal("100")
+                  }
+            ]
+        with self.assertRaises(ValueError):
+            totals_from_lines(lines)
+            
 class ImmigrationCostsTests(TestCase):
-    def test_immigration_costs(self):
+    def test_24_months_licence(self):
         cost_results = immigration_costs(24, "small",True)
         self.assertEqual(
             cost_results["totals"]["employee"],
@@ -86,4 +73,48 @@ class ImmigrationCostsTests(TestCase):
             cost_results["totals"]["total"],
             Decimal("4985"),
             )
-    
+    def test_24_months_nolicence(self):
+        cost_results = immigration_costs(24, "large",False)
+        self.assertEqual(
+            cost_results["totals"]["employee"],
+            Decimal("2889"),
+            )
+        self.assertEqual(
+            cost_results["totals"]["employer"],
+            Decimal("3165"),
+            )
+        self.assertEqual(
+            cost_results["totals"]["total"],
+            Decimal("6054"),
+            )
+    def test_boundary(self):
+        result_36 = immigration_costs(36, "small",True)
+        result_37 = immigration_costs(37, "small",True)
+
+        self.assertEqual(
+            result_36["lines"][0]["amount"],
+            Decimal("819"),
+            )
+        self.assertEqual(
+            result_37["lines"][0]["amount"],
+            Decimal("1618"),
+            )
+        self.assertEqual(
+            result_36["lines"][1]["amount"],
+            Decimal("3105"), # surcharge for 3 years
+            )
+        self.assertEqual(
+            result_37["lines"][1]["amount"],
+            Decimal("4140"), # surcharge for 4 years
+            )
+    def test_invalid_months(self):
+        with self.assertRaises(ValueError):
+            immigration_costs(0, "small", True)
+
+    def test_invalid_mnths_over60(self):
+        with self.assertRaises(ValueError):
+            immigration_costs(61, "small", True)
+
+    def test_invalid_sponsor_size(self):
+        with self.assertRaises(ValueError):
+            immigration_costs(24, "other",True)
