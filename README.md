@@ -52,12 +52,22 @@ cd uk-relocation-planner
 ```
 ### 2. Run the Back end (terminal 1)
 From the repo root:
+On Mac:
 ```
 python3.14 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 python3 manage.py migrate
 python3 manage.py runserver
+```
+
+On Windows:
+```
+py -3.14 -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
 ```
 API runs on http://127.0.0.1:8000. Django must stay on port 8000, because the front end forwards its requests there.
 
@@ -78,7 +88,7 @@ Utilise `python3 manage.py test` to run tests for the following:
 4. Immigration views
 5. Cost views
 
-Run from the repo root with the virtual environment active.
+On Windows, utilise `python manage.py test`. Run from the repo root with the virtual environment active.
 
 ## Assumptions
 1. The brief can be cited
@@ -92,5 +102,5 @@ Claude was used for the following research purposes:
 3. To derive information from official sources, such as HMRC manuals, ESTV, Zurich tax office, BSV, gov.uk
 4. Research on Hypothetical tax deductions, Swiss social security rates and contributions (AHV/IV/EO and ALV), Zurich and Swiss Federal Tax
 5. Researched all elements of Swiss tax, including Swiss tax tables, social security rules and deductions, as related to the case.
-5. Research on the UK Senior/Specialist Worker route, including the visa fee, healthcare surcharge, sponsor licence, certificate of sponsorship and immigration skills charge (source: gov.uk page)
-6. Research on passport and entry rules for a Swiss national. That includes business-visit ETA and eligibility conditions.
+6. Research on the UK Senior/Specialist Worker route, including the visa fee, healthcare surcharge, sponsor licence, certificate of sponsorship and immigration skills charge (source: gov.uk page)
+7. Research on passport and entry rules for a Swiss national. That includes business-visit ETA and eligibility conditions.
