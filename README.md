@@ -5,7 +5,7 @@ A full stack application used by companies to estimate the cost and timelines ne
 Tells a company how much an international assignment for its employee will cost each year, how long and how much the immigration process entails. The case is a Swiss employee sent from Switzerland to work in London for two years (which is two full UK tax years, 2026/27 and 2027/28). 
 
 ## Demo
-Demonstration linked here
+[Watch the walkthrough on Loom](https://www.loom.com/share/82f73d419a624f46a85c97df5bddd737)
 
 ## Cost Estimate
 ---
