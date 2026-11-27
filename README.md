@@ -33,14 +33,14 @@ Across both tabs:
 3. The exchange rate (£1 = CHF 1.10) is an input, not a constant.
 
 ## Requirements
-1. Python 3.14 (but tested with python 3.14.6)
+1. Python 3 (but tested with python 3.14.6)
 2. Django 6.1.3
 3. SQLite
 4. Next.js
 5. React (JavaScript) (installed by npm install in frontend/)
 6. pip and venv
 7. A web browser
-8. Node.js (v26.8.2)
+8. Node.js 20.9 or newer (tested with v26.8.2)
 
 ## How to Install and Run
 You need two terminals, one for the backend and the other for the frontend. Please keep both running.
@@ -54,7 +54,7 @@ cd uk-relocation-planner
 From the repo root:
 On Mac:
 ```
-python3.14 -m venv venv
+python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 python3 manage.py migrate
