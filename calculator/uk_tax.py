@@ -1,6 +1,3 @@
-"""We define a function which takes the annual income (in decimal)
-and returns the total UK income tax on it
-"""
 from decimal import Decimal
 from .uk_rates import (
     personal_allowance,
@@ -11,8 +8,11 @@ from .uk_rates import (
     basic_rate_percentage,
     higher_rate_percentage,
     additional_rate_percentage
-)    
+)
 
+# we write a function which calculates the allowance
+# It then subtracts the allowance from the income to get the taxable income
+# we pass the income to the tax_on_taxable_income function to get the tax on the taxable income
 
 def allowance(income):
     excess = max(Decimal('0'), income - taper_start["value"])
@@ -35,10 +35,10 @@ def tax_on_taxable_income(income):
     tax = (basic * basic_rate_percentage["value"]) + (higher * higher_rate_percentage["value"]) + (additional * additional_rate_percentage["value"])
     return tax
 
-# we write another function which calculates the allowance
-# It then subtracts the allowance from the income to get the taxable income
-# we pass the income to the tax_on_taxable_income function to get the tax on the taxable income
 
+"""We then define a function which takes the annual income (in decimal)
+and returns the total UK income tax on it
+"""
 def uk_income_tax(income):
     rem_allowance = allowance(income)
     taxable_income = max(Decimal('0'), income - rem_allowance)
