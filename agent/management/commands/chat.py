@@ -28,7 +28,7 @@ class Command(BaseCommand):
             except (Conversation.DoesNotExist, ValidationError):
                 self.stderr.write(f"No saved conversation with id {conversation_id}")
                 return
-            self.stdout.write(f"Continuing conversation {saved.id} ({saved.turns}/{MAX_TURNS} questions)")
+            self.stdout.write(f"Continuing conversation {saved.id} ({saved.turns}/{max_turns} questions)")
         else:
             self.stdout.write(f"New conversation. Up to {max_turns} questions; type quit to stop.")
 

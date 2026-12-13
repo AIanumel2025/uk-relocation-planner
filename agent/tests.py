@@ -248,3 +248,111 @@ class ConversationMemoryTests(TestCase):
 
     def test_prompt_caching_is_on(self):
         self.assertTrue(relocation_agent.model_settings["anthropic_cache"])
+
+
+def immigration_script():
+    """A FunctionModel that answers every question with the immigration calculator."""
+    from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturnPart, UserPromptPart
+    from pydantic_ai.models.function import FunctionModel
+
+    def respond(messages, info):
+        last = messages[-1]
+        if any(isinstance(p, UserPromptPart) for p in last.parts):
+            return ModelResponse(parts=[ToolCallPart("calculate_immigration_costs", {
+                "months": 24, "sponsor_size": "small", "needs_sponsor_licence": True})])
+        result = next(p.content for p in last.parts if isinstance(p, ToolReturnPart))
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {
+            "status": "plan",
+            "answer": f"The employer pays £{result['totals']['employer']} in fees."})])
+
+    return FunctionModel(respond)
+
+
+class ChatEndpointTests(TestCase):
+    url = "/api/agent/chat/"
+
+    def post(self, body):
+        import json
+        raw = body if isinstance(body, str) else json.dumps(body)
+        return self.client.post(self.url, raw, content_type="application/json")
+
+    def test_new_conversation_then_follow_up(self):
+        with relocation_agent.override(model=immigration_script()):
+            first = self.post({"message": "What are the visa fees?"})
+            self.assertEqual(first.status_code, 200)
+            body = first.json()
+            self.assertEqual(body["status"], "plan")
+            self.assertEqual(body["answer"], "The employer pays £2096.00 in fees.")
+            self.assertEqual(body["immigration"]["totals"]["employer"], "2096.00")
+            self.assertEqual(body["turns"], 1)
+
+            second = self.post({"message": "And again?", "conversation_id": body["conversation_id"]})
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(second.json()["conversation_id"], body["conversation_id"])
+        self.assertEqual(second.json()["turns"], 2)
+
+    def test_reload_conversation(self):
+        with relocation_agent.override(model=immigration_script()):
+            conversation_id = self.post({"message": "What are the visa fees?"}).json()["conversation_id"]
+        response = self.client.get(f"/api/agent/conversations/{conversation_id}/")
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["messages"], [
+            {"role": "user", "text": "What are the visa fees?"},
+            {"role": "agent", "text": "The employer pays £2096.00 in fees.", "status": "plan"},
+        ])
+        self.assertEqual(body["plan"]["immigration"]["totals"]["total"], "4985.00")
+
+    def test_bad_requests(self):
+        cases = [
+            ("not json", "the request body must be JSON"),
+            ([1, 2], "the request body must be a JSON object"),
+            ({}, "message is required"),
+            ({"message": "   "}, "message is required"),
+            ({"message": 42}, "message is required"),
+            ({"message": "x" * 4001}, "message must be at most 4000 characters"),
+            ({"message": "hi", "conversation_id": 7}, "conversation_id must be a string"),
+        ]
+        for body, error in cases:
+            with self.subTest(body=body):
+                response = self.post(body)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["error"], error)
+
+    def test_unknown_conversation(self):
+        for conversation_id in ("not-an-id", "00000000-0000-0000-0000-000000000000"):
+            response = self.post({"message": "hi", "conversation_id": conversation_id})
+            self.assertEqual(response.status_code, 404)
+            response = self.client.get(f"/api/agent/conversations/{conversation_id}/")
+            self.assertEqual(response.status_code, 404)
+
+    def test_full_conversation(self):
+        from .conversations import max_turns
+        from .models import Conversation
+        full = Conversation.objects.create(turns=max_turns)
+        response = self.post({"message": "hi", "conversation_id": str(full.id)})
+        self.assertEqual(response.status_code, 409)
+
+    def test_get_is_not_allowed(self):
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+
+    def test_api_failures_give_readable_errors(self):
+        from unittest import mock
+        from pydantic_ai.exceptions import (
+            ModelAPIError, ModelAuthenticationError, ModelQuotaExceededError,
+            ModelRateLimitError, UnexpectedModelBehavior, UsageLimitExceeded)
+        cases = [
+            (ModelQuotaExceededError("claude-opus-5-5", "low balance"), 503, "run out of credits"),
+            (ModelAuthenticationError("claude-opus-5-5", "no key"), 503, "not signed in"),
+            (ModelRateLimitError("claude-opus-5-5", "slow down"), 429, "Too many requests"),
+            (UsageLimitExceeded("request_limit of 8"), 502, "too many steps"),
+            (ModelAPIError("claude-opus-5-5", "server error"), 502, "could not answer"),
+            (UnexpectedModelBehavior("output validation failed"), 502, "checked answer"),
+        ]
+        for exc, status, words in cases:
+            with self.subTest(error=type(exc).__name__):
+                with mock.patch("agent.views.chat", side_effect=exc), \
+                        self.assertLogs("agent.views", level="ERROR"):
+                    response = self.post({"message": "hi"})
+                self.assertEqual(response.status_code, status)
+                self.assertIn(words, response.json()["error"])

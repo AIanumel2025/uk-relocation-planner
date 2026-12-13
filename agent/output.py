@@ -12,7 +12,8 @@ from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, Field
-from pydantic_ai.messages import ToolReturnPart
+from pydantic_ai.messages import ToolCallPart, ToolReturnPart, UserPromptPart
+from pydantic_ai.output import DEFAULT_OUTPUT_TOOL_NAME
 
 
 class AgentAnswer(BaseModel):
@@ -65,9 +66,11 @@ def collect_sources(value, found):
 
 def build_plan(result):
     """Turns a finished agent run into the JSON the frontend receives."""
-    reply = result.output
-    messages = result.all_messages()
+    return plan_from(result.output, result.all_messages())
 
+
+def plan_from(reply, messages):
+    """The plan for a reply (AgentAnswer) and the conversation that led to it."""
     cost = latest_tool_result(messages, "calculate_assignment_cost")
     immigration = latest_tool_result(messages, "calculate_immigration_costs")
     key_dates = latest_tool_result(messages, "get_key_dates")
@@ -98,3 +101,40 @@ def build_plan(result):
         "combined_employer_cost": combined,
         "sources": sources,
     }
+
+
+def accepted_replies(messages):
+    # yields (question, reply) for each question in the conversation. The model
+    # replies by calling the final_result tool; a reply the amount check
+    # rejected is followed by a corrected one, so the last call before the next
+    # question is the one the user saw.
+    question = None
+    reply = None
+    for message in messages:
+        for part in message.parts:
+            if isinstance(part, UserPromptPart) and isinstance(part.content, str):
+                if question is not None:
+                    yield question, reply
+                question, reply = part.content, None
+            elif isinstance(part, ToolCallPart) and part.tool_name == DEFAULT_OUTPUT_TOOL_NAME:
+                reply = AgentAnswer.model_validate(part.args_as_dict())
+    if question is not None:
+        yield question, reply
+
+
+def transcript(messages):
+    """The conversation as the user saw it: their questions and the agent's answers."""
+    lines = []
+    for question, reply in accepted_replies(messages):
+        lines.append({"role": "user", "text": question})
+        if reply is not None:
+            lines.append({"role": "agent", "text": reply.answer, "status": reply.status})
+    return lines
+
+
+def latest_plan(messages):
+    """The plan for the last answer in a saved conversation, or None if there is none."""
+    replies = [reply for _, reply in accepted_replies(messages) if reply is not None]
+    if not replies:
+        return None
+    return plan_from(replies[-1], messages)
