@@ -570,3 +570,14 @@ class CostTableViewTests(TestCase):
             }
         response = self.client.post("/api/cost-table/", diction) # sending a post
         self.assertEqual(response.status_code, 405)
+
+    def test_zero_salary_and_bonus(self): # used to crash with DivisionByZero (500)
+        diction = {
+            "base_salary": "0",
+            "bonus": "0",
+            "rate": "1.10",
+            "years": 1,
+            }
+        response = self.client.get("/api/cost-table/", diction)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"], "base salary and bonus cannot both be 0")

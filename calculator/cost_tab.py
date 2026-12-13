@@ -132,6 +132,8 @@ def build_cost_table(base_salary, bonus, rate, benefits, years):
         raise ValueError("bonus cannot be negative")
     if rate <= Decimal("0"):
         raise ValueError("rate must be above 0")
+    if base_salary + bonus == Decimal("0"):
+        raise ValueError("base salary and bonus cannot both be 0") # per_year() divides by home pay
 
     
     if isinstance(years, bool) or not isinstance(years, int):

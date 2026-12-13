@@ -90,6 +90,15 @@ Utilise `python3 manage.py test` to run tests for the following:
 
 On Windows, utilise `python manage.py test`. Run from the repo root with the virtual environment active.
 
+## AI Agent (in progress)
+The `agent/` folder turns the calculators into tools for an AI agent built with PydanticAI and Claude. You can then ask in plain English, for example: "A Zurich employee on CHF 180,000 plus a CHF 20,000 bonus moves to London for 2 years. What will it cost, and when should we apply?" The agent picks the inputs, calls the existing tested calculators, and never works out a figure itself.
+
+1. Sign in to the Claude API with `ant auth login` (or set `ANTHROPIC_API_KEY`). Calls need credits on your Claude Console account.
+2. Check the tools for free (no API calls): `python3 -m agent.try_tools`
+3. Ask the agent a real question: `python3 -m agent.core`
+
+The agent tests in `agent/tests.py` use a stand-in model, so `python3 manage.py test` needs no credits.
+
 ## Assumptions
 1. The brief can be cited
 2. Each tab in the application resets when you switch tabs
