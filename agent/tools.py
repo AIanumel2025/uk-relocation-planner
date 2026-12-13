@@ -13,9 +13,12 @@ tools:
 2. calculate_immigration_costs - built from immigration_costs()
 3. get_immigration_rules - from immigration/data.py
 4. get_cost_assumptions - from calculator/assumptions.py
+5. get_key_dates - visa application dates worked out from the start date
 """
 
+import calendar
 import json
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -110,6 +113,7 @@ def get_immigration_rules():
         "business_visit_eta_fee_gbp": imm.eta,
         "longest_visit_on_eta": imm.eta_limits,
         "savings_requirement_gbp": imm.savings_requirement,
+        "health_surcharge_per_year_gbp": imm.health_surcharge_yr,
     }
     return to_json_ready(rules)
 
@@ -121,10 +125,54 @@ def get_cost_assumptions():
     """
     return to_json_ready(assumptions)
 
+def months_before(day, months):
+    # the same day of the month, `months` earlier; the last day of that month
+    # if it is shorter (31 May minus 3 months is 28 or 29 February)
+    month_index = day.year * 12 + day.month - 1 - months
+    year, month = divmod(month_index, 12)
+    month += 1
+    last_day = calendar.monthrange(year, month)[1]
+    return date(year, month, min(day.day, last_day))
+
+
+def get_key_dates(start_date: date):
+    """Work out the visa application dates for an assignment starting on start_date.
+
+    Returns the earliest date the visa application can be made and the date to
+    apply by so that a typical decision arrives before the start date, each
+    with its gov.uk source, and whether the application window is already open.
+
+    Args:
+        start_date: The employee's first working day in London (YYYY-MM-DD).
+    """
+    window_months = int(imm.apply_before_start_date["value"])
+    decision_weeks = int(imm.decision_timing["value"])
+
+    earliest = months_before(start_date, window_months)
+    apply_by = start_date - timedelta(weeks = decision_weeks)
+
+    return {
+        "start_date": start_date.isoformat(),
+        "earliest_visa_application": {
+            "date": earliest.isoformat(),
+            "rule": f"Apply up to {window_months} months before the start date",
+            "source": imm.apply_before_start_date["source"],
+        },
+        "apply_by_for_typical_decision": {
+            "date": apply_by.isoformat(),
+            "rule": f"A decision from outside the UK takes about {decision_weeks} weeks",
+            "source": imm.decision_timing["source"],
+        },
+        "application_window_open_today": earliest <= date.today() < start_date,
+        "start_date_has_passed": start_date <= date.today(),
+    }
+
+
 all_tools = [
     calculate_assignment_cost,
     calculate_immigration_costs,
     get_immigration_rules,
     get_cost_assumptions,
+    get_key_dates,
 ]
     

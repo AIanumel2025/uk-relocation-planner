@@ -1,10 +1,12 @@
 from anthropic import AsyncAnthropic
-from pydantic_ai import Agent
+from pydantic_ai import Agent, ModelRetry, RunContext
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.usage import UsageLimits
 
+from .guardrails import check_amounts
 from .instructions import INSTRUCTIONS, todays_date
+from .output import AgentAnswer, build_plan
 from .tools import all_tools
 
 # AsyncAnthropic() with no arguments uses your `ant auth login` profile
@@ -17,12 +19,27 @@ model = AnthropicModel(
 relocation_agent = Agent(
     model,
     tools = all_tools,
+    output_type = AgentAnswer, # the model replies by filling in AgentAnswer
     instructions = INSTRUCTIONS,
     retries = 2, # how many times the model may fix a tool input after a ModelRetry
     )
 
 # dynamic instructions: run on every request and added after INSTRUCTIONS
 relocation_agent.instructions(todays_date)
+
+
+@relocation_agent.output_validator
+def every_amount_comes_from_a_tool(ctx: RunContext, reply: AgentAnswer) -> AgentAnswer:
+    # runs on every reply before it is returned; ModelRetry sends the model
+    # back to fix the answer (up to `retries` times)
+    unknown = check_amounts(reply.answer, ctx.messages)
+    if unknown:
+        raise ModelRetry(
+            "These amounts do not match any tool result: " + ", ".join(unknown) + ". "
+            "Use the exact figures the tools returned, written in full (no k or m), "
+            "or call a tool to get the figure."
+            )
+    return reply
 
 # a guardrail on cost: stops a run that loops instead of answering.
 # A normal question needs 2 to 4 model requests.
@@ -41,6 +58,12 @@ if __name__ == "__main__":
     result = ask(
         "Let's say a Zurich employee on CHF 180000 plus a CHF 20000 bonus is moving to "
         "London for 2 years. We are a small sponsor without a licence. "
-        "Use 1.10 CHF per GBP. What will it cost, and when should we apply?"
+        "Use 1.10 CHF per GBP. They start on 1 March 2027. "
+        "What will it cost, and when should we apply?"
         )
-    print(result.output)
+    plan = build_plan(result)
+    print(plan["answer"])
+    print()
+    print("Status:", plan["status"])
+    print("Combined employer cost:", plan["combined_employer_cost"])
+    print("Key dates:", plan["key_dates"])
