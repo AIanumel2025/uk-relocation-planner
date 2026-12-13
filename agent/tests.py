@@ -61,3 +61,26 @@ class AgentToolTests(SimpleTestCase):
             "get_immigration_rules",
             "get_cost_assumptions",
         })
+
+
+class AgentInstructionTests(SimpleTestCase):
+    def setUp(self):
+        self.model = TestModel(call_tools=[])  # sees the request, calls no tool
+        with relocation_agent.override(model=self.model):
+            self.result = relocation_agent.run_sync("Hello")
+
+    def test_every_tool_has_a_description(self):
+        # the model only knows what a tool does from its docstring
+        for tool in self.model.last_model_request_parameters.function_tools:
+            self.assertTrue(tool.description, f"{tool.name} has no docstring")
+
+    def test_rate_direction_is_explained(self):
+        tools = {t.name: t for t in self.model.last_model_request_parameters.function_tools}
+        schema = tools["calculate_assignment_cost"].parameters_json_schema
+        self.assertIn("CHF per 1 GBP", schema["properties"]["chf_per_gbp"]["description"])
+
+    def test_instructions_include_todays_date(self):
+        from datetime import date
+        instructions = self.result.all_messages()[0].instructions
+        self.assertIn(date.today().isoformat(), instructions)
+        self.assertIn("Where figures come from", instructions)

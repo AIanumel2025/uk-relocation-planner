@@ -5,6 +5,9 @@ Each tool is a thin wrapper around the main calculator functions that already ex
 calculator/ and immigration/. These functions are responsible for the math.
 The agent decides which tool to call and with which inputs, and our tested code does the work.
 
+Each tool's docstring is what the model reads to decide when to call it and
+what each input means, so keep the docstrings (including the Args: lines).
+
 tools:
 1. calculate_assignment_cost - built from build_cost_table()
 2. calculate_immigration_costs - built from immigration_costs()
@@ -38,6 +41,18 @@ def calculate_assignment_cost(
     chf_per_gbp: Annotated[Decimal, Field(gt=0)],
     years: Annotated[int, Field(ge=1, le=2)],
 ):
+    """Work out what a Swiss-to-London assignment costs the employer, per UK tax year and in total.
+
+    Covers home pay, assignment benefits, UK income tax grossed up, and the
+    hypothetical Swiss tax and social security deducted from the employee.
+    All results are in GBP.
+
+    Args:
+        base_salary_chf: The employee's annual Swiss base salary in CHF.
+        bonus_chf: The employee's annual bonus in CHF. Use 0 if there is none.
+        chf_per_gbp: Exchange rate, as CHF per 1 GBP (for example 1.10).
+        years: Length of the assignment in whole UK tax years: 1 or 2.
+    """
     try:
         result = build_cost_table(
             base_salary=base_salary_chf,
@@ -56,6 +71,17 @@ def calculate_immigration_costs(
     sponsor_size: Literal["small", "large"],
     needs_sponsor_licence: bool,
 ):
+    """Work out the UK immigration fees for the assignment and who pays each one.
+
+    Returns each fee (visa, health surcharge, certificate of sponsorship,
+    skills charge, and the sponsor licence if needed) with its payer, its
+    gov.uk source, and the employee, employer and combined totals in GBP.
+
+    Args:
+        months: Length of the assignment in months, from 1 to 60.
+        sponsor_size: "small" or "large". Medium-sized sponsors use "large".
+        needs_sponsor_licence: True if the UK company does not hold a sponsor licence yet.
+    """
     try:
         result = immigration_costs(months, sponsor_size, needs_sponsor_licence)
     except ValueError as exc:
@@ -64,6 +90,12 @@ def calculate_immigration_costs(
 
 
 def get_immigration_rules():
+    """Return the UK immigration rules for a Swiss national on a Senior or Specialist Worker visa.
+
+    Use this for eligibility (minimum salary, time with the employer), timing
+    (when to apply, how long a decision takes) and business visits before the
+    assignment (ETA). Each rule comes with its gov.uk source.
+    """
     rules = {
         "visa_route": {
             "value": "Senior or Specialist Worker visa, applied for from outside the UK",
@@ -82,6 +114,11 @@ def get_immigration_rules():
     return to_json_ready(rules)
 
 def get_cost_assumptions():
+    """Return the assumptions behind the cost calculation, each with its source.
+
+    Use this when the user asks why a figure is what it is, which tax year
+    rates apply, or which social security system covers the employee.
+    """
     return to_json_ready(assumptions)
 
 all_tools = [
