@@ -1,6 +1,6 @@
 from anthropic import AsyncAnthropic
 from pydantic_ai import Agent, ModelRetry, RunContext
-from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.usage import UsageLimits
 
@@ -23,6 +23,10 @@ relocation_agent = Agent(
     output_type = AgentAnswer, # the model replies by filling in AgentAnswer
     instructions = instructions,
     retries = 2, # how many times the model may fix a tool input after a ModelRetry
+    # prompt caching: when the start of a request (instructions, tools and the
+    # conversation so far) matches the previous request, Anthropic charges about
+    # a tenth of the usual input price for it. This makes follow-up questions cheap.
+    model_settings = AnthropicModelSettings(anthropic_cache = True),
     )
 
 # dynamic instructions: run on every request and added after INSTRUCTIONS

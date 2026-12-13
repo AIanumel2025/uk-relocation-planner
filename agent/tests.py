@@ -6,7 +6,7 @@ PydanticAI's stand-in model, so these run for free and without credits.
 import os
 from decimal import Decimal
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 from pydantic_ai import ModelRetry
 from pydantic_ai.models.test import TestModel
 
@@ -165,3 +165,86 @@ class StructuredOutputTests(SimpleTestCase):
         # 522168.63 + 2096.00, added in code
         self.assertEqual(plan["combined_employer_cost"]["total"], "524264.63")
         self.assertTrue(plan["sources"])
+
+
+class ConversationMemoryTests(TestCase):
+    """Two questions in one conversation, with FunctionModel playing the model."""
+
+    def scripted_model(self):
+        from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturnPart, UserPromptPart
+        from pydantic_ai.models.function import FunctionModel
+
+        self.seen = []  # what the model was sent on each request
+
+        def respond(messages, info):
+            self.seen.append(messages)
+            last = messages[-1]
+            output_tool = info.output_tools[0].name
+            question = [p.content for p in last.parts if isinstance(p, UserPromptPart)]
+
+            if question:  # a new question: call the cost calculator
+                bonus = 40000 if "40" in question[0] else 20000
+                return ModelResponse(parts=[ToolCallPart("calculate_assignment_cost", {
+                    "base_salary_chf": 150000, "bonus_chf": bonus,
+                    "chf_per_gbp": 1.10, "years": 2})])
+
+            # the tool has answered: reply with its total
+            result = next(p.content for p in last.parts if isinstance(p, ToolReturnPart))
+            total = Decimal(result["total"]["total_employer_cost"])
+            return ModelResponse(parts=[ToolCallPart(output_tool, {
+                "status": "plan", "answer": f"It costs £{total:,}."})])
+
+        return FunctionModel(respond)
+
+    def test_follow_up_question_sees_the_first(self):
+        from .conversations import chat
+        with relocation_agent.override(model=self.scripted_model()):
+            first, plan1 = chat("Cost it with a CHF 20000 bonus")
+            second, plan2 = chat("What if the bonus is CHF 40000?", first.id)
+
+        self.assertEqual(first.id, second.id)
+        self.assertEqual(second.turns, 2)
+        self.assertEqual(plan1["answer"], "It costs £522,168.63.")
+
+        # the second question was sent along with the whole first exchange
+        first_request_of_q2 = self.seen[2]
+        sent_text = str(first_request_of_q2)
+        self.assertIn("Cost it with a CHF 20000 bonus", sent_text)
+        self.assertIn("522168.63", sent_text)
+
+        # and the plan now shows the recalculated cost
+        expected = calculate_assignment_cost(Decimal("150000"), Decimal("40000"), Decimal("1.10"), 2)
+        self.assertEqual(plan2["cost"], expected)
+        self.assertNotEqual(plan2["cost"]["total"]["total_employer_cost"], "522168.63")
+
+    def test_conversation_is_saved_and_reloaded(self):
+        from .conversations import chat, load_history
+        from .models import Conversation
+        with relocation_agent.override(model=self.scripted_model()):
+            conversation, _ = chat("Cost it with a CHF 20000 bonus")
+        saved = Conversation.objects.get(id=conversation.id)
+        history = load_history(saved)
+        # question, tool call, tool result, reply, and the reply's acknowledgement
+        self.assertGreaterEqual(len(history), 4)
+        self.assertEqual(history[0].parts[-1].content, "Cost it with a CHF 20000 bonus")
+
+    def test_full_conversation_is_refused_without_calling_the_model(self):
+        from .conversations import MAX_TURNS, ConversationFull, chat
+        from .models import Conversation
+        full = Conversation.objects.create(turns=MAX_TURNS)
+        with relocation_agent.override(model=self.scripted_model()):
+            with self.assertRaises(ConversationFull):
+                chat("One more question", full.id)
+        self.assertEqual(self.seen, [])
+
+    def test_unknown_conversation(self):
+        import uuid
+        from .conversations import chat
+        from .models import Conversation
+        with self.assertRaises(Conversation.DoesNotExist):
+            chat("Hello", uuid.uuid4())
+        with self.assertRaises(Conversation.DoesNotExist):
+            chat("Hello", "not-an-id")
+
+    def test_prompt_caching_is_on(self):
+        self.assertTrue(relocation_agent.model_settings["anthropic_cache"])
