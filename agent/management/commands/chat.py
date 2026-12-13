@@ -10,7 +10,7 @@ Every question costs API credits. Type "quit" (or press Ctrl+C) to stop.
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand
 
-from agent.conversations import ConversationFull, MAX_TURNS, chat
+from agent.conversations import ConversationFull, max_turns, chat
 from agent.models import Conversation
 
 
@@ -30,7 +30,7 @@ class Command(BaseCommand):
                 return
             self.stdout.write(f"Continuing conversation {saved.id} ({saved.turns}/{MAX_TURNS} questions)")
         else:
-            self.stdout.write(f"New conversation. Up to {MAX_TURNS} questions; type quit to stop.")
+            self.stdout.write(f"New conversation. Up to {max_turns} questions; type quit to stop.")
 
         while True:
             try:

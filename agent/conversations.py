@@ -1,11 +1,11 @@
 """
-Conversation memory for the agent.
+The conversation memory for the agent.
 
 Each question is answered with the whole conversation so far, so the agent
 remembers the inputs and results of earlier questions. The history is never
 trimmed or edited: Claude Opus 5.5 ties its thinking to the exact conversation
 that produced it, and prompt caching only works while the start of the
-conversation stays the same. Instead, a conversation is capped at MAX_TURNS
+conversation stays the same. Instead, a conversation is capped at max_turns
 questions, and the user is asked to start a new one after that.
 """
 
@@ -16,9 +16,8 @@ from .core import ask
 from .models import Conversation
 from .output import build_plan
 
-# about 20 questions is plenty for one assignment plan, and keeps the cost of
-# each new question (which resends the whole history) under control
-MAX_TURNS = 20
+# about 20 questions keeps the cost of each new question  under control
+max_turns = 20
 
 
 class ConversationFull(Exception):
@@ -34,7 +33,7 @@ def chat(question, conversation_id = None):
     Answers one question. Pass conversation_id to continue a conversation, or
     leave it out to start a new one. Returns (conversation, plan), where plan
     is what build_plan() returns. Raises Conversation.DoesNotExist for an
-    unknown or malformed id, and ConversationFull after MAX_TURNS questions.
+    unknown or malformed id, and ConversationFull after max_turns questions.
     """
     if conversation_id is None:
         conversation = Conversation()
@@ -46,9 +45,9 @@ def chat(question, conversation_id = None):
             raise Conversation.DoesNotExist(f"No conversation with id {conversation_id}")
         history = load_history(conversation)
 
-    if conversation.turns >= MAX_TURNS:
+    if conversation.turns >= max_turns:
         raise ConversationFull(
-            f"This conversation has reached {MAX_TURNS} questions. "
+            f"This conversation has reached {max_turns} questions. "
             "Please start a new one."
             )
 

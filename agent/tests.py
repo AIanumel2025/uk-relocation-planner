@@ -229,9 +229,9 @@ class ConversationMemoryTests(TestCase):
         self.assertEqual(history[0].parts[-1].content, "Cost it with a CHF 20000 bonus")
 
     def test_full_conversation_is_refused_without_calling_the_model(self):
-        from .conversations import MAX_TURNS, ConversationFull, chat
+        from .conversations import max_turns, ConversationFull, chat
         from .models import Conversation
-        full = Conversation.objects.create(turns=MAX_TURNS)
+        full = Conversation.objects.create(turns=max_turns)
         with relocation_agent.override(model=self.scripted_model()):
             with self.assertRaises(ConversationFull):
                 chat("One more question", full.id)
