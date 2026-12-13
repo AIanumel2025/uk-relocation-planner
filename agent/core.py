@@ -5,12 +5,13 @@ from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.usage import UsageLimits
 
 from .guardrails import check_amounts
-from .instructions import INSTRUCTIONS, todays_date
+from .instructions import instructions, todays_date
 from .output import AgentAnswer, build_plan
 from .tools import all_tools
 
 # AsyncAnthropic() with no arguments uses your `ant auth login` profile
 # (or ANTHROPIC_API_KEY if that is set, which comes first).
+
 model = AnthropicModel(
     "claude-opus-5-5",
     provider = AnthropicProvider(anthropic_client = AsyncAnthropic()),
@@ -20,7 +21,7 @@ relocation_agent = Agent(
     model,
     tools = all_tools,
     output_type = AgentAnswer, # the model replies by filling in AgentAnswer
-    instructions = INSTRUCTIONS,
+    instructions = instructions,
     retries = 2, # how many times the model may fix a tool input after a ModelRetry
     )
 

@@ -1,15 +1,19 @@
 """
 The agent's instructions (its system prompt).
 
-They tell the model who it is helping, what the tools can and cannot do,
-how to collect missing inputs, and how to present an answer. The limits here
-match the limits in calculator/ and immigration/, so the agent explains a
+They tell the model the following:
+
+1. who it is helping
+2. what the tools can and cannot do,
+3. how to collect missing inputs, and how to present an answer.
+
+I outlined the limits here to match the limits in calculator/ and immigration/, so the agent explains a
 limit instead of working around it.
 """
 
 from datetime import date
 
-INSTRUCTIONS = """\
+instructions = """\
 You help HR and global mobility teams plan assignments that send an employee \
 from Switzerland (Zurich) to work in London. You answer two questions: what the \
 assignment costs the company, and what the employee needs for UK immigration \
