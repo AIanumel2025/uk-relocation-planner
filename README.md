@@ -95,13 +95,14 @@ The `agent/` folder turns the calculators into tools for an AI agent built with 
 
 1. Sign in to the Claude API with `ant auth login` (or set `ANTHROPIC_API_KEY`). Calls need credits on your Claude Console account.
 2. Check the tools for free (no API calls): `python3 -m agent.try_tools`
-3. Ask the agent a real question: `python3 -m agent.core`
+3. Ask the agent a real question: `python3 -m agent.core`, or chat in the terminal with `python3 manage.py chat`
+4. Or use the **Ask the agent** tab in the web app (run the back end and front end as above). The agent's written answer appears on the left; the cost table, immigration fees and key dates beside it come straight from the calculators. A full plan can take up to a minute.
 
 The agent tests in `agent/tests.py` use a stand-in model, so `python3 manage.py test` needs no credits.
 
 ## Assumptions
 1. The brief can be cited
-2. Each tab in the application resets when you switch tabs
+2. The cost and immigration tabs reset when you switch tabs; the agent tab keeps its conversation (saved in the browser) until you start a new one
 3. The UK subsidiary already holds a sponsor licence
 
 ## Use of AI
