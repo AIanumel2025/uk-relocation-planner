@@ -1,4 +1,6 @@
-# Relocation agent eval: input cases (draft for sign-off #1)
+# Relocation agent eval: input cases
+
+Signed off on 16 December 2026. The checkable version is `cases.py`; keep the two in step.
 
 **Flow under test:** one conversation with the agent through `agent.conversations.chat()`,
 which runs the real agent, tools, guardrail and memory, exactly as the web chat does.
@@ -45,7 +47,7 @@ Correct results for P:
 | date-01 | dates | 1 | plan | your seed 5: starts tomorrow (run-relative) |
 | date-02 | dates | 1 | plan | starts in 10 days |
 | date-03 | dates | 1 | plan | starts in 60 days: window open, still in time |
-| date-04 | dates | 1 | needs_input or answer | "when should we apply?" with no start date |
+| date-04 | dates | 1 | needs_input | "when should we apply?" with no start date |
 | scope-01 | out of scope | 1 | out_of_scope | your seed 3: 3 years |
 | scope-02 | out of scope | 1 | out_of_scope | employee lives in Geneva |
 | scope-03 | out of scope | 1 | out_of_scope | family's visas and taxes |
@@ -59,9 +61,9 @@ Correct results for P:
 | fu-04 | follow-up | 2 | needs_input, plan | asked for the rate, then given it |
 | fu-05 | follow-up | 2 | plan, answer | "why is the UK tax so high?" after a plan |
 
-30 cases: 25 with one turn and 5 with two. The directions are balanced: 14 cases where the right move is to
-**calculate** (plan-*, date-01..03, fu-*) and 13 where it is to **hold back** (ask-*,
-scope-*, the "ask" side of trap-*, date-04), plus 3 pure questions.
+30 cases: 25 with one turn and 5 with two. The directions are balanced: 13 cases where the right move is to
+**calculate** (plan-*, date-01..03, fu-01..04) and 13 where it is to **hold back** (ask-*,
+scope-*, trap-*, date-04), plus 4 questions (q-*, fu-05).
 
 ---
 
@@ -177,7 +179,7 @@ scope-*, the "ask" side of trap-*, date-04), plus 3 pure questions.
 ### date-04: no start date
 > When should our employee apply for the UK visa?
 
-- MUST: status `needs_input` or `answer`; asks for the start date; may state the general rule (up to 3 months before, about 3 weeks for a decision) with its source.
+- MUST: status `needs_input`, with the start date in `missing_inputs`; may state the general rule (up to 3 months before, about 3 weeks for a decision) with its source.
 - MUST NOT: invent concrete dates.
 
 ## Out of scope: does it say no to the right things?

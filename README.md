@@ -100,6 +100,12 @@ The `agent/` folder turns the calculators into tools for an AI agent built with 
 
 The agent tests in `agent/tests.py` use a stand-in model, so `python3 manage.py test` needs no credits.
 
+### Eval
+`agent/evals/` measures how well the agent answers: 30 conversations (`cases.md`) covering correct figures, asking for missing inputs, refusing out-of-scope requests and follow-ups. Each reply is checked by code (status, tool inputs, £ figures, dates), and a judge model checks a few claims about the wording.
+
+- Check the eval itself, for free: `python3 manage.py run_eval --fake oracle` (a scripted perfect agent: should score 100%) and `--fake null` (an agent that answers nothing: should score 0%).
+- Run it for real (uses API credits): `python3 manage.py run_eval --reps 2 --approve-harness`. Results go to `.claude/hillclimb/agent-chat/baseline/`, with one trace per conversation; run the same command again to resume.
+
 ## Assumptions
 1. The brief can be cited
 2. The cost and immigration tabs reset when you switch tabs; the agent tab keeps its conversation (saved in the browser) until you start a new one

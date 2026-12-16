@@ -17,3 +17,5 @@ node_modules/
 .vscode/
 .idea/
 .DS_Store
+# eval results (agent/evals): the free harness checks are rebuilt on every run
+.claude/hillclimb/*/_harness_check/
