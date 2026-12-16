@@ -4,6 +4,7 @@ PydanticAI's stand-in model, so these run for free and without credits.
 """
 
 import os
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.test import SimpleTestCase, TestCase
@@ -101,6 +102,65 @@ class KeyDateTests(SimpleTestCase):
         from .tools import months_before
         self.assertEqual(months_before(date(2027, 5, 31), 3), date(2027, 2, 28))
         self.assertEqual(months_before(date(2028, 5, 31), 3), date(2028, 2, 29))
+
+
+class WarningTests(SimpleTestCase):
+    """The proactive warnings. today is passed in, so these never go stale."""
+
+    def timeline(self, start, today):
+        from datetime import date, timedelta
+        from .tools import months_before
+        from .warnings import timeline_warnings
+        start, today = date.fromisoformat(start), date.fromisoformat(today)
+        codes = timeline_warnings(start, months_before(start, 3), start - timedelta(weeks=3), today)
+        return [w["code"] for w in codes]
+
+    def test_apply_by_passed(self):
+        # your seed 5: a start tomorrow
+        self.assertEqual(self.timeline("2026-12-17", "2026-12-16"), ["apply_by_passed"])
+
+    def test_apply_by_soon(self):
+        # apply by 2027-01-04, which is 9 days after 2026-12-26
+        self.assertEqual(self.timeline("2027-01-25", "2026-12-26"), ["apply_by_soon"])
+
+    def test_apply_by_today_is_soon_not_passed(self):
+        self.assertEqual(self.timeline("2027-01-06", "2026-12-16"), ["apply_by_soon"])
+
+    def test_in_good_time(self):
+        # window open, apply-by 39 days away: nothing to warn about
+        self.assertEqual(self.timeline("2027-02-14", "2026-12-16"), [])
+
+    def test_window_not_open_yet(self):
+        self.assertEqual(self.timeline("2027-06-12", "2026-12-16"), ["window_not_open"])
+
+    def test_start_date_passed(self):
+        self.assertEqual(self.timeline("2026-12-01", "2026-12-16"), ["start_date_passed"])
+
+    def test_salary_rules(self):
+        from .warnings import salary_check
+        self.assertEqual(salary_check(120000, "1.11")["warnings"], [])
+        between = salary_check(60000, "1.10")
+        self.assertEqual(between["base_salary_gbp"], Decimal("54545.45"))
+        self.assertEqual([w["code"] for w in between["warnings"]], ["employer_service_needed"])
+        below = salary_check(50000, "1.10")
+        self.assertEqual([w["code"] for w in below["warnings"]], ["below_minimum_salary"])
+
+    def test_tools_return_the_warnings(self):
+        from .tools import calculate_assignment_cost, get_key_dates
+        cost = calculate_assignment_cost(Decimal(50000), Decimal(0), Decimal("1.10"), 1)
+        self.assertEqual(cost["visa_salary_check"]["warnings"][0]["code"], "below_minimum_salary")
+        self.assertEqual(cost["visa_salary_check"]["base_salary_gbp"], "45454.55")
+        self.assertIn("warnings", get_key_dates(date.today() + timedelta(days=1)))
+
+    def test_amounts_in_a_warning_pass_the_amount_check(self):
+        # the agent repeats the warning's £ figures, so the guardrail must accept them
+        from pydantic_ai.messages import ModelRequest, ToolReturnPart
+        from .guardrails import check_amounts
+        from .tools import calculate_assignment_cost
+        cost = calculate_assignment_cost(Decimal(60000), Decimal(0), Decimal("1.10"), 1)
+        messages = [ModelRequest(parts=[ToolReturnPart(tool_name="calculate_assignment_cost", content=cost)])]
+        message = cost["visa_salary_check"]["warnings"][0]["message"]
+        self.assertEqual(check_amounts(message, messages), [])
 
 
 class AmountCheckTests(SimpleTestCase):

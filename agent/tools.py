@@ -33,6 +33,8 @@ from calculator.views import rounder
 from immigration import data as imm
 from immigration.costs import immigration_costs
 
+from .warnings import salary_check, timeline_warnings
+
 
 def to_json_ready(result):
     # turns the decimals into strings so the result can be sent to the model as JSON
@@ -48,7 +50,8 @@ def calculate_assignment_cost(
 
     Covers home pay, assignment benefits, UK income tax grossed up, and the
     hypothetical Swiss tax and social security deducted from the employee.
-    All results are in GBP.
+    All results are in GBP. Also checks the base salary against the visa
+    salary rules: tell the user about any warnings in visa_salary_check.
 
     Args:
         base_salary_chf: The employee's annual Swiss base salary in CHF.
@@ -66,6 +69,7 @@ def calculate_assignment_cost(
             )
     except ValueError as exc: # sends readable error back to the model so its inputs could be fixed
         raise ModelRetry(str(exc))
+    result["visa_salary_check"] = salary_check(base_salary_chf, chf_per_gbp)
     return to_json_ready(result)
 
 
@@ -141,6 +145,8 @@ def get_key_dates(start_date: date):
     Returns the earliest date the visa application can be made and the date to
     apply by so that a typical decision arrives before the start date, each
     with its gov.uk source, and whether the application window is already open.
+    Tell the user about every item in warnings, such as an apply-by date that
+    has already passed.
 
     Args:
         start_date: The employee's first working day in London (YYYY-MM-DD).
@@ -150,6 +156,7 @@ def get_key_dates(start_date: date):
 
     earliest = months_before(start_date, window_months)
     apply_by = start_date - timedelta(weeks = decision_weeks)
+    today = date.today()
 
     return {
         "start_date": start_date.isoformat(),
@@ -163,8 +170,9 @@ def get_key_dates(start_date: date):
             "rule": f"A decision from outside the UK takes about {decision_weeks} weeks",
             "source": imm.decision_timing["source"],
         },
-        "application_window_open_today": earliest <= date.today() < start_date,
-        "start_date_has_passed": start_date <= date.today(),
+        "application_window_open_today": earliest <= today < start_date,
+        "start_date_has_passed": start_date <= today,
+        "warnings": timeline_warnings(start_date, earliest, apply_by, today),
     }
 
 

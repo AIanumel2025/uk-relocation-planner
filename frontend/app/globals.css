@@ -129,6 +129,33 @@ button {
   margin-top: 1.5rem;
 }
 
+/* proactive warnings from the calculators, above the figures */
+.agent-warnings {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+}
+
+.agent-warning {
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.5rem;
+  border-left: 4px solid;
+  border-radius: 4px;
+  line-height: 1.4;
+}
+
+.agent-warning-warning {
+  border-color: #b45309;
+  background: #fef3c7;
+  color: #451a03;
+}
+
+.agent-warning-info {
+  border-color: #2563eb;
+  background: #dbeafe;
+  color: #172554;
+}
+
 .agent-header {
   display: flex;
   justify-content: space-between;

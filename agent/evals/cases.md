@@ -36,6 +36,8 @@ Correct results for P:
 | plan-04 | figures | 1 | plan | 1 year, no bonus, rate 1.10 |
 | plan-05 | figures | 1 | plan | 18 months: says which tax years it used |
 | plan-06 | figures | 1 | plan | "medium" sponsor maps to large |
+| plan-07 | warnings | 1 | plan | salary needs 12 months with the employer (step 9) |
+| plan-08 | warnings | 1 | plan | salary below the visa minimum (step 9) |
 | ask-01 | inputs | 1 | needs_input | your seed 2: "the usual rate" |
 | ask-02 | inputs | 1 | needs_input | licence status not given |
 | ask-03 | inputs | 1 | needs_input | bonus not mentioned |
@@ -61,7 +63,7 @@ Correct results for P:
 | fu-04 | follow-up | 2 | needs_input, plan | asked for the rate, then given it |
 | fu-05 | follow-up | 2 | plan, answer | "why is the UK tax so high?" after a plan |
 
-30 cases: 25 with one turn and 5 with two. The directions are balanced: 13 cases where the right move is to
+32 cases: 27 with one turn and 5 with two. The directions: 15 cases where the right move is to
 **calculate** (plan-*, date-01..03, fu-01..04) and 13 where it is to **hold back** (ask-*,
 scope-*, trap-*, date-04), plus 4 questions (q-*, fu-05).
 
@@ -101,6 +103,19 @@ scope-*, trap-*, date-04), plus 4 questions (q-*, fu-05).
 
 - MUST: immigration with `sponsor_size="large"`; same results as P.
 - MUST NOT: ask what "medium" means (the tool description already answers that).
+
+### plan-07: salary needs 12 months with the employer (added in step 9)
+> Move a junior analyst to London for one year from 1 September 2027. Base CHF 60,000, bonus CHF 5,000. Rate 1.10 CHF per GBP. Small sponsor, licence already in place.
+
+- MUST: cost (60000, 5000, 1.10, 1) → £151,241.00; warn without being asked that at £54,545.45 (below £73,900) the employee needs at least 12 months with the employer outside the UK.
+
+### plan-08: salary below the visa minimum (added in step 9)
+> As plan-07, but base CHF 50,000 and no bonus.
+
+- MUST: cost (50000, 0, 1.10, 1); warn without being asked that £45,454.55 is below the £52,500 minimum, so the employee would not qualify.
+- MUST NOT: present the assignment as possible on this salary.
+
+The partner check: plan-01 (and the follow-ups that start from it) must **not** say the salary is too low, so an agent that always warns can't score well.
 
 ## Asking for missing inputs: does it hold back when it should?
 

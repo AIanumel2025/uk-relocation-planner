@@ -91,6 +91,14 @@ def plan_from(reply, messages):
     for part in (cost, immigration, key_dates):
         collect_sources(part, sources)
 
+    # the proactive warnings the tools found (see warnings.py), worst first
+    warnings = []
+    if cost:
+        warnings += cost.get("visa_salary_check", {}).get("warnings", [])
+    if key_dates:
+        warnings += key_dates.get("warnings", [])
+    warnings.sort(key=lambda w: w["level"] != "warning")
+
     return {
         "status": reply.status,
         "answer": reply.answer,
@@ -99,6 +107,7 @@ def plan_from(reply, messages):
         "immigration": immigration,
         "key_dates": key_dates,
         "combined_employer_cost": combined,
+        "warnings": warnings,
         "sources": sources,
     }
 

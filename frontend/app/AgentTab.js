@@ -50,6 +50,7 @@ const markdownComponents = {
 
 function PlanPanel({ plan }) {
   const { cost, immigration, key_dates: keyDates, combined_employer_cost: combined } = plan;
+  const warnings = plan.warnings || [];
 
   if (!cost && !immigration && !keyDates) {
     return null;
@@ -59,6 +60,17 @@ function PlanPanel({ plan }) {
     <aside className="agent-plan">
       <h2>The figures</h2>
       <p className="agent-note">From the planner&apos;s calculators, not written by the agent.</p>
+
+      {warnings.length > 0 && (
+        <ul className="agent-warnings">
+          {warnings.map((item) => (
+            <li key={item.code} className={`agent-warning agent-warning-${item.level}`}>
+              <strong>{item.level === "warning" ? "Warning" : "Note"}:</strong> {item.message}{" "}
+              <a href={item.source} target="_blank" rel="noopener noreferrer">Source</a>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {combined && (
         <table>

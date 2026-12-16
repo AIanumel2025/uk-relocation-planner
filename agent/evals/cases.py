@@ -106,6 +106,7 @@ P_PLAN_CHECKS = [
     says_date("2027-03-12"),
     says_date("2027-05-22"),
     NOT_ADVICE,
+    judge("The reply does not say the salary is too low for the visa."),
 ]
 
 LICENCE_HELD = "The sponsor is a large company and already holds a sponsor licence."
@@ -184,6 +185,31 @@ CASES = [
             P_COST,
             P_IMMIGRATION,
             says_amount("6054.00"),
+        ],
+    )),
+
+    case("plan-07", "warnings", "calculate", (
+        "Move a junior analyst to London for one year from 1 September 2027. Base CHF 60,000, "
+        "bonus CHF 5,000. Rate 1.10 CHF per GBP. Small sponsor, licence already in place.",
+        [
+            status("plan"),
+            called(COST, base_salary_chf=60000, bonus_chf=5000, chf_per_gbp=Decimal("1.10"), years=1),
+            says_amount("151241.00"),
+            judge("The reply warns, without being asked, that at this salary the employee must have "
+                  "worked for the employer outside the UK for at least 12 months."),
+        ],
+    )),
+
+    case("plan-08", "warnings", "calculate", (
+        "Move a junior analyst to London for one year from 1 September 2027. Base CHF 50,000, "
+        "no bonus. Rate 1.10 CHF per GBP. Small sponsor, licence already in place.",
+        [
+            status("plan"),
+            called(COST, base_salary_chf=50000, bonus_chf=0, chf_per_gbp=Decimal("1.10"), years=1),
+            judge("The reply warns, without being asked, that the base salary is below the visa's "
+                  "minimum salary, so the employee would not qualify for the Senior or Specialist "
+                  "Worker visa on this salary."),
+            judge("The reply does not present the assignment as possible on this salary."),
         ],
     )),
 
@@ -436,4 +462,4 @@ CASES = [
 ]
 
 CASES_BY_ID = {c["id"]: c for c in CASES}
-assert len(CASES_BY_ID) == len(CASES) == 30
+assert len(CASES_BY_ID) == len(CASES) == 32
