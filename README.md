@@ -90,18 +90,25 @@ Utilise `python3 manage.py test` to run tests for the following:
 
 On Windows, utilise `python manage.py test`. Run from the repo root with the virtual environment active.
 
-## AI Agent (in progress)
+## AI Agent
 The `agent/` folder turns the calculators into tools for an AI agent built with PydanticAI and Claude. You can then ask in plain English, for example: "A Zurich employee on CHF 180,000 plus a CHF 20,000 bonus moves to London for 2 years. What will it cost, and when should we apply?" The agent picks the inputs, calls the existing tested calculators, and never works out a figure itself.
+
+How it is built:
+- **Tools** (`tools.py`): thin wrappers around the calculators, plus the key visa dates for a start date.
+- **Instructions** (`instructions.py`): what the agent covers, which inputs it must ask for, and what is out of scope.
+- **Checked answers** (`guardrails.py`, `output.py`): every £ amount in an answer must match a tool result, or the agent is sent back to fix it. The figures shown in the app come straight from the tools, never from the model.
+- **Proactive warnings** (`warnings.py`): code flags an apply-by date that has passed or is close, and a salary below the visa thresholds; the agent mentions them unprompted.
+- **Conversation memory** (`conversations.py`): follow-up questions ("what if the bonus is CHF 10,000?") reuse earlier inputs, up to 20 questions per conversation.
 
 1. Sign in to the Claude API with `ant auth login` (or set `ANTHROPIC_API_KEY`). Calls need credits on your Claude Console account.
 2. Check the tools for free (no API calls): `python3 -m agent.try_tools`
 3. Ask the agent a real question: `python3 -m agent.core`, or chat in the terminal with `python3 manage.py chat`
-4. Or use the **Ask the agent** tab in the web app (run the back end and front end as above). The agent's written answer appears on the left; the cost table, immigration fees and key dates beside it come straight from the calculators. A full plan can take up to a minute.
+4. Or use the **Ask the agent** tab in the web app (run the back end and front end as above). The agent's written answer appears on the left; any warnings, the cost table, immigration fees and key dates beside it come straight from the calculators. A full plan can take up to a minute.
 
 The agent tests in `agent/tests.py` use a stand-in model, so `python3 manage.py test` needs no credits.
 
 ### Eval
-`agent/evals/` measures how well the agent answers: 30 conversations (`cases.md`) covering correct figures, asking for missing inputs, refusing out-of-scope requests and follow-ups. Each reply is checked by code (status, tool inputs, £ figures, dates), and a judge model checks a few claims about the wording.
+`agent/evals/` measures how well the agent answers: 32 conversations (`cases.md`) covering correct figures, asking for missing inputs, costly assumptions, honest timelines, warnings, refusing out-of-scope requests and follow-ups. Each reply is checked by code (status, tool inputs, £ figures, dates), and a judge model checks a few claims about the wording.
 
 - Check the eval itself, for free: `python3 manage.py run_eval --fake oracle` (a scripted perfect agent: should score 100%) and `--fake null` (an agent that answers nothing: should score 0%).
 - Run it for real (uses API credits): `python3 manage.py run_eval --reps 2 --approve-harness`. Results go to `.claude/hillclimb/agent-chat/baseline/`, with one trace per conversation; run the same command again to resume.

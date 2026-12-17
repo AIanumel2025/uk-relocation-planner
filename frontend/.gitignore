@@ -39,4 +39,5 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-frontend/AGENTS.md
+# written by `next dev`; paths here are relative to frontend/
+AGENTS.md

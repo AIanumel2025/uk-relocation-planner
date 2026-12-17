@@ -29,7 +29,7 @@ relocation_agent = Agent(
     model_settings = AnthropicModelSettings(anthropic_cache = True),
     )
 
-# dynamic instructions: run on every request and added after INSTRUCTIONS
+# dynamic instructions: run on every request and added after the static instructions
 relocation_agent.instructions(todays_date)
 
 
