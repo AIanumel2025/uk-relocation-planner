@@ -46,6 +46,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.output import DEFAULT_OUTPUT_TOOL_NAME
 
+from agent.claude_client import model_id, plain_model_name
 from agent.conversations import chat, load_history
 from agent.core import relocation_agent
 from agent.evals import grader
@@ -83,6 +84,7 @@ def harness_fingerprint():
 
 
 def cost_usd(model_name, usage):
+    model_name = plain_model_name(model_name)
     prices = next((p for name, p in PRICES.items() if model_name and model_name.startswith(name)), None)
     if prices is None:
         return None
@@ -222,7 +224,7 @@ def real_model(name, timeout_s):
     from pydantic_ai.providers.anthropic import AnthropicProvider
     from agent.claude_client import async_client
     client = async_client(timeout=timeout_s, max_retries=2)
-    return AnthropicModel(name, provider=AnthropicProvider(anthropic_client=client))
+    return AnthropicModel(model_id(name), provider=AnthropicProvider(anthropic_client=client))
 
 
 # ---------- the command ----------
@@ -366,7 +368,7 @@ class Command(BaseCommand):
         # served-model check: the replies must come from the model we meant to test
         if not fake:
             served = {m for t in turns for m in t["metrics"]["models"]}
-            wrong = [m for m in served if not m.startswith(self.options["model"])]
+            wrong = [m for m in served if not plain_model_name(m).startswith(plain_model_name(self.options["model"]))]
             if wrong:
                 raise Abort(f"expected {self.options['model']} but the API served {wrong}")
 

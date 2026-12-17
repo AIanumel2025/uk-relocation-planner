@@ -3,18 +3,18 @@ from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.usage import UsageLimits
 
-from .claude_client import async_client
+from .claude_client import async_client, model_id
 from .guardrails import check_amounts
 from .instructions import instructions, todays_date
 from .output import AgentAnswer, build_plan
 from .tools import all_tools
 
 # async_client() sends the calls to the Claude API (your `ant auth login`
-# profile, or ANTHROPIC_API_KEY if that is set), or to Claude Platform on AWS
-# when CLAUDE_PROVIDER=aws. See claude_client.py.
+# profile, or ANTHROPIC_API_KEY if that is set), or through your AWS account
+# when CLAUDE_PROVIDER is bedrock or aws. See claude_client.py.
 
 model = AnthropicModel(
-    "claude-opus-5-5",
+    model_id("claude-opus-5-5"), # anthropic.claude-opus-5-5 on Bedrock
     provider = AnthropicProvider(anthropic_client = async_client()),
     )
 

@@ -1,7 +1,7 @@
 # Tested with Python 3.14.6
 Django==6.1.3
 pydantic-ai-slim[anthropic]
-anthropic[aws]          # [aws]: Claude Platform on AWS (CLAUDE_PROVIDER=aws)
+anthropic[aws,bedrock]  # Claude through your AWS account (CLAUDE_PROVIDER=bedrock or aws)
 
 # production (on the server)
 dj-database-url==3.1.2  # reads Neon's DATABASE_URL

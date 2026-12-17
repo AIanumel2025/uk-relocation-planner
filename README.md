@@ -117,7 +117,7 @@ The agent tests in `agent/tests.py` use a stand-in model, so `python3 manage.py 
 The app is being prepared to run on one small AWS server, with Neon as the database. Locally nothing changes: with no settings, Django runs in development mode with SQLite. On the server, settings come from environment variables, listed in `.env.example`:
 - `DJANGO_DEBUG=false`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`: production mode (Django refuses to start in production without a secret key).
 - `DATABASE_URL`: the Neon Postgres connection string.
-- `CLAUDE_PROVIDER`: `anthropic` (the Claude API, billed by your Claude Console account) or `aws` (Claude Platform on AWS, billed through your AWS account). See `agent/claude_client.py`.
+- `CLAUDE_PROVIDER`: `anthropic` (the Claude API, billed by your Claude Console account), `bedrock` (Claude in Amazon Bedrock, billed through your AWS account) or `aws` (Claude Platform on AWS). See `agent/claude_client.py`.
 
 ## Assumptions
 1. The brief can be cited

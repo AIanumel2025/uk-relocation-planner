@@ -248,8 +248,9 @@ class ClaudeJudge:
 
     def __init__(self, model=JUDGE_MODEL):
         from agent.claude_client import sync_client
+        from agent.claude_client import model_id
         self.client = sync_client(max_retries=4)
-        self.model = model
+        self.model = model_id(model)
 
     def __call__(self, turn, claims):
         response = self.client.messages.create(

@@ -186,10 +186,31 @@ class ClaudeClientTests(SimpleTestCase):
             self.assertIn("eu-west-2", str(client.base_url))
             self.assertIsInstance(sync_client(), AnthropicAWS)
 
+    def test_bedrock(self):
+        from unittest import mock
+        from anthropic import AnthropicBedrockMantle, AsyncAnthropicBedrockMantle
+        from .claude_client import async_client, model_id, plain_model_name, sync_client
+        bedrock = {"CLAUDE_PROVIDER": "bedrock", "AWS_REGION": "eu-west-2",
+                   "AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test"}
+        with mock.patch.dict(os.environ, bedrock):
+            client = async_client()
+            self.assertIsInstance(client, AsyncAnthropicBedrockMantle)
+            self.assertIn("bedrock-mantle.eu-west-2", str(client.base_url))
+            self.assertIsInstance(sync_client(), AnthropicBedrockMantle)
+            self.assertEqual(model_id("claude-opus-5-5"), "anthropic.claude-opus-5-5")
+            self.assertEqual(model_id("anthropic.claude-opus-5-5"), "anthropic.claude-opus-5-5")
+        self.assertEqual(plain_model_name("anthropic.claude-opus-5-5"), "claude-opus-5-5")
+
+    def test_model_names_unchanged_elsewhere(self):
+        from unittest import mock
+        from .claude_client import model_id
+        with mock.patch.dict(os.environ, {"CLAUDE_PROVIDER": "aws"}):
+            self.assertEqual(model_id("claude-opus-5-5"), "claude-opus-5-5")
+
     def test_unknown_provider_is_refused(self):
         from unittest import mock
         from .claude_client import provider
-        with mock.patch.dict(os.environ, {"CLAUDE_PROVIDER": "bedrock"}):
+        with mock.patch.dict(os.environ, {"CLAUDE_PROVIDER": "vertex"}):
             with self.assertRaises(ValueError):
                 provider()
 
