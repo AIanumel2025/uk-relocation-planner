@@ -218,10 +218,10 @@ def fake_model(kind, case, run_date):
 
 def real_model(name, timeout_s):
     # one client per worker thread: an async client must stay on the event loop that made it
-    from anthropic import AsyncAnthropic
     from pydantic_ai.models.anthropic import AnthropicModel
     from pydantic_ai.providers.anthropic import AnthropicProvider
-    client = AsyncAnthropic(timeout=timeout_s, max_retries=2)
+    from agent.claude_client import async_client
+    client = async_client(timeout=timeout_s, max_retries=2)
     return AnthropicModel(name, provider=AnthropicProvider(anthropic_client=client))
 
 

@@ -247,8 +247,8 @@ class ClaudeJudge:
     """Asks a judge model whether each claim holds. Returns ([(holds, reason)], usage)."""
 
     def __init__(self, model=JUDGE_MODEL):
-        import anthropic
-        self.client = anthropic.Anthropic(max_retries=4)
+        from agent.claude_client import sync_client
+        self.client = sync_client(max_retries=4)
         self.model = model
 
     def __call__(self, turn, claims):

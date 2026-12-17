@@ -163,6 +163,37 @@ class WarningTests(SimpleTestCase):
         self.assertEqual(check_amounts(message, messages), [])
 
 
+class ClaudeClientTests(SimpleTestCase):
+    """CLAUDE_PROVIDER picks who serves and bills the Claude calls. No request is sent."""
+
+    def test_anthropic_is_the_default(self):
+        from unittest import mock
+        from anthropic import AsyncAnthropic
+        from .claude_client import async_client
+        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test"}, clear=False):
+            os.environ.pop("CLAUDE_PROVIDER", None)
+            self.assertIsInstance(async_client(), AsyncAnthropic)
+
+    def test_aws(self):
+        from unittest import mock
+        from anthropic import AnthropicAWS, AsyncAnthropicAWS
+        from .claude_client import async_client, sync_client
+        aws = {"CLAUDE_PROVIDER": "aws", "AWS_REGION": "eu-west-2", "ANTHROPIC_AWS_WORKSPACE_ID": "test",
+               "AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test"}
+        with mock.patch.dict(os.environ, aws):
+            client = async_client()
+            self.assertIsInstance(client, AsyncAnthropicAWS)
+            self.assertIn("eu-west-2", str(client.base_url))
+            self.assertIsInstance(sync_client(), AnthropicAWS)
+
+    def test_unknown_provider_is_refused(self):
+        from unittest import mock
+        from .claude_client import provider
+        with mock.patch.dict(os.environ, {"CLAUDE_PROVIDER": "bedrock"}):
+            with self.assertRaises(ValueError):
+                provider()
+
+
 class AmountCheckTests(SimpleTestCase):
     def setUp(self):
         from pydantic_ai.messages import ModelRequest, ToolReturnPart

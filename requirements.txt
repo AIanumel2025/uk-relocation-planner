@@ -1,5 +1,10 @@
-
 # Tested with Python 3.14.6
 Django==6.1.3
 pydantic-ai-slim[anthropic]
-anthropic
+anthropic[aws]          # [aws]: Claude Platform on AWS (CLAUDE_PROVIDER=aws)
+
+# production (on the server)
+dj-database-url==3.1.2  # reads Neon's DATABASE_URL
+psycopg[binary]==3.3.10 # the Postgres driver
+whitenoise==6.12.0      # serves the admin's static files
+gunicorn==27.0.1        # the web server that runs Django
