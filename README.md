@@ -119,6 +119,12 @@ The app is being prepared to run on one small AWS server, with Neon as the datab
 - `DATABASE_URL`: the Neon Postgres connection string.
 - `CLAUDE_PROVIDER`: `anthropic` (the Claude API, billed by your Claude Console account), `bedrock` (Claude in Amazon Bedrock, billed through your AWS account) or `aws` (Claude Platform on AWS). See `agent/claude_client.py`.
 
+### Running it in Docker
+The whole app runs in three containers (`docker-compose.yml`): Django served by gunicorn, Next.js, and Caddy in front (HTTPS with an automatic certificate, or plain http on your Mac). To try it on your Mac with Docker Desktop:
+1. `cp .env.example .env`, then set `SITE_ADDRESS=:80`, `DJANGO_ALLOWED_HOSTS=localhost`, `DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost`, a `DJANGO_SECRET_KEY`, and `DATABASE_URL` (your Neon connection string). `.env` is git-ignored: never commit it.
+2. `docker compose up -d --build`, then open http://localhost
+3. Logs: `docker compose logs -f`. Stop: `docker compose down`
+
 ## Assumptions
 1. The brief can be cited
 2. The cost and immigration tabs reset when you switch tabs; the agent tab keeps its conversation (saved in the browser) until you start a new one

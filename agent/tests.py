@@ -468,3 +468,19 @@ class ChatEndpointTests(TestCase):
                     response = self.post({"message": "hi"})
                 self.assertEqual(response.status_code, status)
                 self.assertIn(words, response.json()["error"])
+
+    def test_credential_errors_name_the_provider(self):
+        # on AWS, "run ant auth login" would send the user the wrong way
+        from unittest import mock
+        from pydantic_ai.exceptions import ModelAuthenticationError, ModelQuotaExceededError
+        with mock.patch.dict(os.environ, {"CLAUDE_PROVIDER": "bedrock"}):
+            for exc, words in [
+                (ModelAuthenticationError("anthropic.claude-opus-5-5", "bad token"), "AWS keys"),
+                (ModelQuotaExceededError("anthropic.claude-opus-5-5", "no credit"), "AWS account"),
+            ]:
+                with self.subTest(error=type(exc).__name__):
+                    with mock.patch("agent.views.chat", side_effect=exc), \
+                            self.assertLogs("agent.views", level="ERROR"):
+                        response = self.post({"message": "hi"})
+                    self.assertEqual(response.status_code, 503)
+                    self.assertIn(words, response.json()["error"])

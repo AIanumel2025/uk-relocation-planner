@@ -1,0 +1,20 @@
+# Caddy is the front door: the only container open to the internet.
+# With SITE_ADDRESS set to a domain name (on the server), Caddy gets an HTTPS
+# certificate for it automatically and redirects http to https. With
+# SITE_ADDRESS=:80 (the default, for trying it on your Mac) it serves plain http.
+{$SITE_ADDRESS::80} {
+	encode gzip
+
+	# Django's admin and its static files go straight to Django
+	handle /admin* {
+		reverse_proxy backend:8000
+	}
+	handle /static/* {
+		reverse_proxy backend:8000
+	}
+
+	# everything else to Next.js, which passes /api/... on to Django
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

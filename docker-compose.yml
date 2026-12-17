@@ -1,0 +1,38 @@
+# The whole app in three containers. On the server (or your Mac, with Docker):
+#   cp .env.example .env    then fill in .env
+#   docker compose up -d --build
+# and open the site. Logs: docker compose logs -f
+services:
+  backend:
+    build: .
+    env_file: .env
+    environment:
+      # Next.js reaches Django as "backend"; add it to whatever .env allows
+      DJANGO_ALLOWED_HOSTS: "${DJANGO_ALLOWED_HOSTS:-localhost},backend"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:8000
+    depends_on: [backend]
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: "${SITE_ADDRESS:-:80}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # the HTTPS certificates, kept across restarts
+      - caddy_config:/config
+    depends_on: [frontend, backend]
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

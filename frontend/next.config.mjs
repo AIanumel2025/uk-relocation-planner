@@ -1,3 +1,7 @@
+// where Django runs. On your Mac it is the default; in Docker it is the
+// backend container (set when the image is built, see docker-compose.yml)
+const backendUrl = process.env.BACKEND_URL || "http://127.0.0.1:8000";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   skipTrailingSlashRedirect: true,
@@ -11,7 +15,7 @@ const nextConfig = {
     return [
       {
         source: "/api/:path*",
-        destination: "http://127.0.0.1:8000/api/:path*/",
+        destination: `${backendUrl}/api/:path*/`,
     },
   ];
   }

@@ -16,6 +16,8 @@ from pydantic_ai.exceptions import (
 )
 
 from calculator.views import error_response
+
+from .claude_client import provider
 from .conversations import ConversationFull, chat, load_history, max_turns
 from .models import Conversation
 from .output import latest_plan, transcript
@@ -37,9 +39,15 @@ max_message_length = 4000 # characters; a question is a few sentences
 def model_error_response(exc):
     # turns a failed call to the Claude API into a message the user can act on.
     # The most specific errors come first: several are subclasses of the later ones.
+    on_aws = provider() in ("bedrock", "aws")
     if isinstance(exc, ModelQuotaExceededError):
-        return error_response("The Claude API account has run out of credits.", status = 503)
+        account = "AWS account" if on_aws else "Claude API account"
+        return error_response(f"The {account} has run out of credits for Claude.", status = 503)
     if isinstance(exc, ModelAuthenticationError):
+        if on_aws:
+            return error_response(
+                "AWS did not accept the server's credentials for Claude. Check the AWS keys "
+                "and region in the server's .env, then restart the server.", status = 503)
         return error_response(
             "The server is not signed in to the Claude API. Run `ant auth login` "
             "or set ANTHROPIC_API_KEY, then restart the server.", status = 503)
