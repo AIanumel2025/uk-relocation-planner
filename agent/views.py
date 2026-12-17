@@ -17,7 +17,9 @@ from pydantic_ai.exceptions import (
 
 from calculator.views import error_response
 
+from . import limits
 from .claude_client import provider
+from .usage import cost_usd
 from .conversations import ConversationFull, chat, load_history, max_turns
 from .models import Conversation
 from .output import latest_plan, transcript
@@ -62,9 +64,17 @@ def model_error_response(exc):
     return error_response("The agent could not produce a checked answer. Please try again.", status = 502)
 
 
-@csrf_exempt # a JSON API called by the frontend, with no login or session cookie to protect
+@csrf_exempt # see the Content-Type check below, which does this job for a JSON API
 @require_POST
 def agent_chat(request):
+    # The site password is sent by the browser automatically, even when another
+    # website makes the request. A page elsewhere can send a plain form post
+    # without asking, but not one labelled application/json: for that the
+    # browser asks this site first, and this site says no. So only JSON is
+    # accepted, and other sites can't make your visitors spend your credits.
+    if request.content_type != "application/json":
+        return error_response("the request must be sent as application/json", status = 415)
+
     try:
         body = json.loads(request.body)
     except (json.JSONDecodeError, UnicodeDecodeError):
@@ -83,8 +93,18 @@ def agent_chat(request):
     if conversation_id is not None and not isinstance(conversation_id, str):
         return error_response("conversation_id must be a string")
 
+    client = limits.client_of(request)
     try:
-        conversation, plan = chat(message, conversation_id)
+        limits.check(client)
+    except limits.LimitReached as reached:
+        return error_response(reached.message, status = reached.status)
+    question = limits.record(client) # counted even if the agent then fails
+
+    def settle_cost(model_name, usage):
+        limits.settle(question, cost_usd(model_name, usage))
+
+    try:
+        conversation, plan = chat(message, conversation_id, on_usage = settle_cost)
     except Conversation.DoesNotExist:
         return error_response("conversation not found", status = 404)
     except ConversationFull as exc:

@@ -52,21 +52,16 @@ from agent.core import relocation_agent
 from agent.evals import grader
 from agent.evals.cases import CASES, CASES_BY_ID, COST
 from agent.models import Conversation
+from agent.usage import cost_usd
 
 MODEL_UNDER_TEST = "claude-opus-5-5"
 FLOW = "agent-chat"
 
-# US$ per million tokens: input, output, cache read, cache write (5 minutes).
-# From the Claude API model table; check https://www.anthropic.com/pricing before
-# relying on the totals, and update these if they change.
-PRICES = {
-    "claude-opus-5-5": (Decimal("4"), Decimal("20"), Decimal("0.20"), Decimal("5")),
-    "claude-sonnet-5-5": (Decimal("2"), Decimal("10"), Decimal("0.10"), Decimal("2.50")),
-}
-
 # the files that decide how a case is run and graded. If one changes, old
 # results were made by a different harness and must not be mixed with new ones.
-HARNESS_FILES = ["agent/evals/cases.py", "agent/evals/grader.py", "agent/management/commands/run_eval.py"]
+HARNESS_FILES = [
+    "agent/evals/cases.py", "agent/evals/grader.py", "agent/management/commands/run_eval.py", "agent/usage.py",
+]
 
 RETRYABLE = (ai_errors.ModelRateLimitError,)
 FATAL = (ai_errors.ModelQuotaExceededError, ai_errors.ModelAuthenticationError)
@@ -81,24 +76,6 @@ def harness_fingerprint():
     for name in HARNESS_FILES:
         digest.update((Path(settings.BASE_DIR) / name).read_bytes())
     return digest.hexdigest()[:16]
-
-
-def cost_usd(model_name, usage):
-    model_name = plain_model_name(model_name)
-    prices = next((p for name, p in PRICES.items() if model_name and model_name.startswith(name)), None)
-    if prices is None:
-        return None
-    per_input, per_output, per_read, per_write = prices
-    million = Decimal(1_000_000)
-    return float(
-        (
-            usage["uncached_input_tokens"] * per_input
-            + usage["output_tokens"] * per_output
-            + usage["cache_read_tokens"] * per_read
-            + usage["cache_write_tokens"] * per_write
-        )
-        / million
-    )
 
 
 # ---------- reading one turn out of the conversation ----------

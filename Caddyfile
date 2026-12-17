@@ -5,6 +5,26 @@
 {$SITE_ADDRESS::80} {
 	encode gzip
 
+	# one shared password for the whole site (pages, API and admin).
+	# SITE_PASSWORD_HASH is a bcrypt hash: see .env.example for how to make one.
+	basic_auth {
+		{$SITE_USER} {$SITE_PASSWORD_HASH}
+	}
+
+	# no request needs more than this (an agent question is at most 4,000 characters)
+	request_body {
+		max_size 1MB
+	}
+
+	header {
+		# stop browsers guessing file types, and other sites framing this one
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		# don't tell visitors which server software runs the site
+		-Server
+	}
+
 	# Django's admin and its static files go straight to Django
 	handle /admin* {
 		reverse_proxy backend:8000

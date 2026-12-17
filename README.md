@@ -119,9 +119,15 @@ The app is being prepared to run on one small AWS server, with Neon as the datab
 - `DATABASE_URL`: the Neon Postgres connection string.
 - `CLAUDE_PROVIDER`: `anthropic` (the Claude API, billed by your Claude Console account), `bedrock` (Claude in Amazon Bedrock, billed through your AWS account) or `aws` (Claude Platform on AWS). See `agent/claude_client.py`.
 
+### Security
+- **One password for the whole site.** Caddy asks every visitor for it, on every page, the API and the admin. `.env` holds only its hash (see `.env.example`).
+- **Usage limits on the agent** (`agent/limits.py`): 20 questions an hour and 60 a day per connection, and the whole site stops answering once the day's estimated Claude usage reaches $3 (it resets at midnight UTC). Every limit is a setting in `.env`. IP addresses are stored only as one-way hashes.
+- **Only JSON requests reach the agent**, so another website can't use a visitor's remembered password to spend your credits.
+- Security headers, a 1 MB request limit, and a 20-question cap per conversation.
+
 ### Running it in Docker
 The whole app runs in three containers (`docker-compose.yml`): Django served by gunicorn, Next.js, and Caddy in front (HTTPS with an automatic certificate, or plain http on your Mac). To try it on your Mac with Docker Desktop:
-1. `cp .env.example .env`, then set `SITE_ADDRESS=:80`, `DJANGO_ALLOWED_HOSTS=localhost`, `DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost`, a `DJANGO_SECRET_KEY`, and `DATABASE_URL` (your Neon connection string). `.env` is git-ignored: never commit it.
+1. `cp .env.example .env`, then set `SITE_ADDRESS=:80`, `SITE_USER` and `SITE_PASSWORD_HASH`, `DJANGO_ALLOWED_HOSTS=localhost`, `DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost`, a `DJANGO_SECRET_KEY`, and `DATABASE_URL` (your Neon connection string). `.env` is git-ignored: never commit it.
 2. `docker compose up -d --build`, then open http://localhost
 3. Logs: `docker compose logs -f`. Stop: `docker compose down`
 

@@ -484,3 +484,101 @@ class ChatEndpointTests(TestCase):
                         response = self.post({"message": "hi"})
                     self.assertEqual(response.status_code, 503)
                     self.assertIn(words, response.json()["error"])
+
+
+class LimitTests(TestCase):
+    """The usage limits and the JSON-only rule. A scripted model answers, so nothing is billed."""
+    url = "/api/agent/chat/"
+
+    def post(self, message="What are the visa fees?", address="203.0.113.7", content_type="application/json"):
+        import json
+        return self.client.post(
+            self.url, json.dumps({"message": message}), content_type=content_type,
+            HTTP_X_FORWARDED_FOR=f"{address}, 172.18.0.4",  # as Caddy and Next.js send it
+        )
+
+    def test_only_json_is_accepted(self):
+        # what a form on another website could send without the browser asking first
+        response = self.post(content_type="text/plain")
+        self.assertEqual(response.status_code, 415)
+
+    def test_questions_per_hour_per_connection(self):
+        from unittest import mock
+        from .models import Question
+        with mock.patch.dict(os.environ, {"AGENT_QUESTIONS_PER_HOUR": "2"}), \
+                relocation_agent.override(model=immigration_script()):
+            self.assertEqual(self.post().status_code, 200)
+            self.assertEqual(self.post().status_code, 200)
+            third = self.post()
+            self.assertEqual(third.status_code, 429)
+            self.assertIn("in the last hour", third.json()["error"])
+            # someone on another connection is not affected
+            self.assertEqual(self.post(address="198.51.100.20").status_code, 200)
+        self.assertEqual(Question.objects.count(), 3)  # the refused one isn't counted
+
+    def test_questions_per_day(self):
+        from unittest import mock
+        from django.utils import timezone
+        from .limits import client_of
+        from .models import Question
+        request = mock.Mock(META={"HTTP_X_FORWARDED_FOR": "203.0.113.7, 172.18.0.4"})
+        client = client_of(request)
+        three_hours_ago = timezone.now() - timedelta(hours=3)
+        for _ in range(3):
+            Question.objects.create(client=client)
+        Question.objects.update(created_at=three_hours_ago)  # outside the hour, inside the day
+        with mock.patch.dict(os.environ, {"AGENT_QUESTIONS_PER_DAY": "3"}):
+            response = self.post()
+        self.assertEqual(response.status_code, 429)
+        self.assertIn("24 hours", response.json()["error"])
+
+    def test_daily_budget_for_the_whole_site(self):
+        from .models import Question
+        Question.objects.create(client="someone-else", cost_usd=Decimal("3.000001"))
+        response = self.post()
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("spending limit", response.json()["error"])
+
+    def test_yesterdays_spending_does_not_count(self):
+        from django.utils import timezone
+        from .models import Question
+        Question.objects.create(client="someone-else", cost_usd=Decimal("50"))
+        Question.objects.update(created_at=timezone.now() - timedelta(days=1, hours=1))
+        with relocation_agent.override(model=immigration_script()):
+            self.assertEqual(self.post().status_code, 200)
+
+    def test_the_cost_of_an_answer_is_recorded(self):
+        from unittest import mock
+        from .models import Question
+        with relocation_agent.override(model=immigration_script()), \
+                mock.patch("agent.views.cost_usd", return_value=0.0425):
+            self.assertEqual(self.post().status_code, 200)
+        self.assertEqual(Question.objects.get().cost_usd, Decimal("0.042500"))
+
+    def test_a_failed_answer_still_counts(self):
+        from unittest import mock
+        from pydantic_ai.exceptions import ModelAPIError
+        from .models import Question
+        with mock.patch("agent.views.chat", side_effect=ModelAPIError("claude-opus-5-5", "down")), \
+                self.assertLogs("agent.views", level="ERROR"):
+            self.assertEqual(self.post().status_code, 502)
+        self.assertEqual(Question.objects.count(), 1)
+
+    def test_ip_addresses_are_not_stored(self):
+        from .models import Question
+        with relocation_agent.override(model=immigration_script()):
+            self.post()
+        self.assertNotIn("203.0.113", Question.objects.get().client)
+
+
+class UsageTests(SimpleTestCase):
+    def test_cost_of_a_run(self):
+        from pydantic_ai.usage import RunUsage
+        from .usage import cost_usd, usage_of_run
+        # 10,000 input tokens of which 8,000 read from the cache, 1,000 output
+        usage = usage_of_run(RunUsage(input_tokens=10_000, cache_read_tokens=8_000, output_tokens=1_000))
+        self.assertEqual(usage["uncached_input_tokens"], 2_000)
+        # 2,000 x $4 + 8,000 x $0.20 + 1,000 x $20, per million tokens
+        self.assertAlmostEqual(cost_usd("claude-opus-5-5", usage), 0.0296)
+        self.assertAlmostEqual(cost_usd("anthropic.claude-opus-5-5", usage), 0.0296)
+        self.assertIsNone(cost_usd("function:respond", usage))
